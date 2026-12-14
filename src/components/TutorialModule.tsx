@@ -17,21 +17,26 @@ import {
 import * as motion from 'motion/react-client';
 import { ModuleId } from './PlatformLayout';
 
-// Video tutorial: oculto hasta tener la versión en español.
-// Cuando exista, poner aquí la URL del .mp4 y del póster (ej.: https://futbolpro.com.br/videos/tutorial-app-es.mp4).
-const TUTORIAL_VIDEO_URL = '';
-const TUTORIAL_POSTER_URL = '';
+// Video tutorial en español (alojado en Google Drive, servido por el proxy de Cloudflare; no gasta banda de Netlify).
+const TUTORIAL_VIDEO_ID = '1PtEuqVy4Y2fI_pZF5yV_hndk77V7Ggwd';
+const TUTORIAL_VIDEO_SOURCES = [
+  `https://futbolpro.com.br/video/${TUTORIAL_VIDEO_ID}`,
+  `/video/${TUTORIAL_VIDEO_ID}`,
+  `https://drive.google.com/uc?export=download&id=${TUTORIAL_VIDEO_ID}`,
+];
+const TUTORIAL_VIDEO_URL = TUTORIAL_VIDEO_SOURCES[0];
+const TUTORIAL_POSTER_URL = '/tutorial-app-es-poster.webp';
 const CHAPTERS: [string, string][] = [
-  ['0:14', 'Logo y nombre de la escuelita'],
-  ['0:32', 'Panel'],
-  ['0:47', 'Biblioteca de entrenamientos'],
-  ['1:04', 'Creador de entrenamientos'],
-  ['1:23', 'Planificador'],
-  ['1:35', 'Jugadores y asistencia'],
-  ['1:51', 'Finanzas'],
-  ['2:01', 'Cobro por WhatsApp'],
-  ['2:16', 'IA Copilot'],
-  ['2:29', 'Ofertas e instalar el app'],
+  ['0:06', 'Logo y moneda'],
+  ['0:19', 'Jugadores'],
+  ['0:30', 'Asistencia'],
+  ['0:37', 'Cobro por WhatsApp'],
+  ['0:46', 'Finanzas'],
+  ['0:51', 'Cartita e informes'],
+  ['1:02', 'Biblioteca de entrenamientos'],
+  ['1:11', 'Pizarra táctica'],
+  ['1:22', 'Planificador'],
+  ['1:28', 'Instalar el app'],
 ];
 
 interface TutorialModuleProps {
@@ -41,6 +46,7 @@ interface TutorialModuleProps {
 export function TutorialModule({ onNavigate }: TutorialModuleProps) {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [videoSrcIdx, setVideoSrcIdx] = useState(0);
   const seek = (t: string) => {
     const [m, sec] = t.split(':').map(Number);
     const v = videoRef.current; if (!v) return;
@@ -147,12 +153,14 @@ export function TutorialModule({ onNavigate }: TutorialModuleProps) {
         <div className="mb-10">
           <div className="flex items-center gap-2 mb-3">
             <PlayCircle className="w-5 h-5 text-emerald-400" />
-            <h2 className="text-sm font-bold uppercase tracking-widest text-zinc-300">Video tutorial completo · 3 min</h2>
+            <h2 className="text-sm font-bold uppercase tracking-widest text-zinc-300">Video tutorial completo · 1:40 min</h2>
           </div>
           <div className="relative w-full aspect-video rounded-2xl overflow-hidden border border-zinc-800 bg-black shadow-2xl shadow-emerald-500/5">
             <video
               ref={videoRef}
-              src={TUTORIAL_VIDEO_URL}
+              src={TUTORIAL_VIDEO_SOURCES[videoSrcIdx]}
+              crossOrigin={videoSrcIdx === 0 ? 'anonymous' : undefined}
+              onError={() => setVideoSrcIdx(i => (i < TUTORIAL_VIDEO_SOURCES.length - 1 ? i + 1 : i))}
               poster={TUTORIAL_POSTER_URL || undefined}
               controls
               playsInline
