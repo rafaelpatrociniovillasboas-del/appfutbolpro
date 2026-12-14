@@ -5,6 +5,8 @@ import { THUMB_ATLAS, ATLAS_COLS, ATLAS_ROWS } from '../data/thumbAtlas';
 
 // Build de vista previa (Artifact): miniaturas agrupadas en atlas y video abierto fuera de la página
 const PREVIEW_BUILD = import.meta.env.VITE_PREVIEW_BUILD === '1';
+// En la vista previa solo van algunos videos de muestra dentro del propio build
+const PREVIEW_VIDEOS: string[] = (import.meta.env.VITE_PREVIEW_VIDEOS || '').split(',').filter(Boolean);
 function ThumbImage({ id }: { id: string }) {
   const pos = PREVIEW_BUILD ? THUMB_ATLAS[id] : undefined;
   if (!pos) {
@@ -44,7 +46,9 @@ const previewUrl = (id: string) => `https://drive.google.com/file/d/${id}/previe
 function InAppVideo({ id, title }: { id: string; title: string; key?: React.Key }) {
   const videoRef = React.useRef<HTMLVideoElement>(null);
   // 1º Cloudflare (futbolpro.com.br, sin costo de ancho de banda), 2º Netlify como reserva, 3º Drive directo
-  const sources = useMemo(() => [`https://futbolpro.com.br/video/${id}`, `/video/${id}`, `https://drive.usercontent.google.com/download?id=${id}&export=download`], [id]);
+  const sources = useMemo(() => PREVIEW_BUILD
+    ? (PREVIEW_VIDEOS.includes(id) ? [`pv/${id}.mp4`] : [])
+    : [`https://futbolpro.com.br/video/${id}`, `/video/${id}`, `https://drive.usercontent.google.com/download?id=${id}&export=download`], [id]);
   const [srcIdx, setSrcIdx] = useState(0);
   const [phase, setPhase] = useState<'loading' | 'tap' | 'playing' | 'iframe'>('loading');
   const [buffering, setBuffering] = useState(false);
@@ -79,6 +83,17 @@ function InAppVideo({ id, title }: { id: string; title: string; key?: React.Key 
     else setPhase('iframe');
   };
 
+  if (PREVIEW_BUILD && (sources.length === 0 || phase === 'iframe')) {
+    return (
+      <>
+        <ThumbImage id={id} />
+        <div className="absolute inset-x-3 bottom-3 rounded-xl bg-black/80 px-3 py-2 text-center text-xs font-bold text-white">
+          Vista previa: solo los primeros 12 videos se reproducen aquí. En el app se reproducen todos.
+        </div>
+      </>
+    );
+  }
+
   if (phase === 'iframe') {
     return (
       <>
@@ -96,8 +111,8 @@ function InAppVideo({ id, title }: { id: string; title: string; key?: React.Key 
         key={sources[srcIdx]}
         src={sources[srcIdx]}
         // Modo CORS: el Cloudflare responde con Access-Control-Allow-Origin y así el navegador no bloquea el video en otro dominio
-        crossOrigin={srcIdx === 0 ? 'anonymous' : undefined}
-        poster={`thumbs/${id}.webp`}
+        crossOrigin={srcIdx === 0 && !PREVIEW_BUILD ? 'anonymous' : undefined}
+        poster={PREVIEW_BUILD ? undefined : `thumbs/${id}.webp`}
         title={title}
         controls={phase === 'playing'}
         autoPlay
@@ -112,9 +127,9 @@ function InAppVideo({ id, title }: { id: string; title: string; key?: React.Key 
         onError={handleError}
         className="absolute inset-0 w-full h-full object-contain bg-black"
       />
-      {showPoster && (
+      {showPoster && (PREVIEW_BUILD ? <ThumbImage id={id} /> : (
         <img src={`thumbs/${id}.webp`} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover" />
-      )}
+      ))}
       {phase === 'loading' && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/25">
           <div className="w-12 h-12 rounded-full border-4 border-white/25 border-t-emerald-400 animate-spin" />
@@ -432,22 +447,7 @@ export function DrillLibrary({ onBack }: DrillLibraryProps) {
             </div>
             <div className="px-4">
               <div className="relative bg-black rounded-xl overflow-hidden mx-auto aspect-[9/16] max-h-[62vh]">
-{PREVIEW_BUILD ? (
-                  <a
-                    href={`https://drive.google.com/file/d/${openVideo.id}/view`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group absolute inset-0 flex flex-col items-center justify-center gap-3 text-white"
-                  >
-                    <ThumbImage id={openVideo.id} />
-                    <span className="relative z-10 w-16 h-16 rounded-full bg-emerald-500 text-black flex items-center justify-center shadow-2xl">
-                      <Play className="w-7 h-7 ml-1" />
-                    </span>
-                    <span className="relative z-10 text-xs font-bold bg-black/70 px-3 py-1.5 rounded-lg">Ver video (se abre en otra pestaña)</span>
-                  </a>
-                ) : (
-                  <InAppVideo key={openVideo.id} id={openVideo.id} title={openVideo.title} />
-                )}
+<InAppVideo key={openVideo.id} id={openVideo.id} title={openVideo.title} />
               </div>
             </div>
             <div className="p-4">
