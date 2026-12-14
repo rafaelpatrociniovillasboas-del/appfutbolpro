@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import * as motion from 'motion/react-client';
-import { Users, TrendingUp, DollarSign, AlertCircle, Calendar, ArrowRight, Activity, Bell, ChevronRight, Dumbbell, CreditCard, FileBarChart, Clock, X, Flame, ShoppingBag, BookOpen, Shield as ShieldIcon } from 'lucide-react';
+import { Users, TrendingUp, DollarSign, AlertCircle, Calendar, ArrowRight, Activity, Bell, ChevronRight, Dumbbell, CreditCard, FileBarChart, Clock, X, Flame, ShoppingBag, BookOpen } from 'lucide-react';
 import { FinanceOverviewCard } from './FinanceOverviewCard';
 import { ModuleId } from './PlatformLayout';
 import { getAthletes, isRealCustomUser } from '../lib/athleteStore';
@@ -422,22 +422,6 @@ export function DashboardExecutivo({ onNavigate, userRole = 'admin' }: Dashboard
           <span className="text-[11px] sm:text-xs tracking-tight uppercase">IA Copilot</span>
         </button>
       </header>
-
-      {!settings.schoolName && !settings.schoolLogo && (
-        <button
-          onClick={() => onNavigate('escolinha')}
-          className="w-full mb-8 flex items-center gap-4 text-left bg-zinc-900/60 hover:bg-zinc-900 border border-dashed border-emerald-500/40 rounded-2xl p-4 transition-colors"
-        >
-          <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0">
-            <ShieldIcon className="w-6 h-6 text-emerald-400" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="text-sm font-black text-white">Pon el logo y el nombre de tu escuelita</div>
-            <div className="text-xs text-zinc-400 mt-0.5">Aparecen arriba en el app y en los PDF que les entregas a los papás.</div>
-          </div>
-          <ChevronRight className="w-5 h-5 text-emerald-400 shrink-0" />
-        </button>
-      )}
 
       {/* Visión general section */}
       <div className="mb-8">
