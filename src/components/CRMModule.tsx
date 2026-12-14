@@ -456,20 +456,25 @@ export function CRMModule({ userRole = 'admin' }: { userRole?: 'admin' | 'teache
         )}
       </header>
 
-      {/* Internal Navigation */}
-      <div className="flex gap-1 sm:gap-2 border-b border-zinc-800 pb-px mb-4 sm:mb-8 overflow-x-auto scollbar-thin shrink-0">
-         <button onClick={() => setActiveTab('diretorio')} className={`flex items-center gap-1.5 px-3 sm:px-4 py-2.5 sm:py-3 font-bold text-xs sm:text-sm whitespace-nowrap transition-colors border-b-2 ${activeTab === 'diretorio' ? 'border-emerald-500 text-emerald-400' : 'border-transparent text-zinc-500 hover:text-zinc-300 hover:border-zinc-700'}`}>
-            <Users className="w-3.5 h-3.5" /> Directorio CRM
-         </button>
-         <button onClick={() => setActiveTab('chamada')} className={`flex items-center gap-1.5 px-3 sm:px-4 py-2.5 sm:py-3 font-bold text-xs sm:text-sm whitespace-nowrap transition-colors border-b-2 ${activeTab === 'chamada' ? 'border-emerald-500 text-emerald-400' : 'border-transparent text-zinc-500 hover:text-zinc-300 hover:border-zinc-700'}`}>
-            <ClipboardCheck className="w-3.5 h-3.5" /> Asistencias
-         </button>
-         <button onClick={() => setActiveTab('evolucao')} className={`flex items-center gap-1.5 px-3 sm:px-4 py-2.5 sm:py-3 font-bold text-xs sm:text-sm whitespace-nowrap transition-colors border-b-2 ${activeTab === 'evolucao' ? 'border-emerald-500 text-emerald-400' : 'border-transparent text-zinc-500 hover:text-zinc-300 hover:border-zinc-700'}`}>
-            <TrendingUp className="w-3.5 h-3.5" /> Evolución Técnica
-         </button>
-         <button onClick={() => setActiveTab('relatorios')} className={`flex items-center gap-1.5 px-3 sm:px-4 py-2.5 sm:py-3 font-bold text-xs sm:text-sm whitespace-nowrap transition-colors border-b-2 ${activeTab === 'relatorios' ? 'border-emerald-500 text-emerald-400' : 'border-transparent text-zinc-500 hover:text-zinc-300 hover:border-zinc-700'}`}>
-            <FileBarChart className="w-3.5 h-3.5" /> Informes
-         </button>
+      {/* Internal Navigation: 2x2 grid on mobile, tabs row from sm up */}
+      <div className="grid grid-cols-2 gap-2 mb-4 sm:flex sm:gap-2 sm:border-b sm:border-zinc-800 sm:pb-px sm:mb-8 shrink-0">
+         {([
+           { id: 'diretorio', label: 'Directorio CRM', icon: Users },
+           { id: 'chamada', label: 'Asistencias', icon: ClipboardCheck },
+           { id: 'evolucao', label: 'Evolución Técnica', icon: TrendingUp },
+           { id: 'relatorios', label: 'Informes', icon: FileBarChart },
+         ] as const).map(({ id, label, icon: TabIcon }) => {
+           const active = activeTab === id;
+           return (
+             <button
+               key={id}
+               onClick={() => setActiveTab(id)}
+               className={`flex items-center justify-center sm:justify-start gap-1.5 px-2 sm:px-4 py-2.5 sm:py-3 font-bold text-xs sm:text-sm whitespace-nowrap transition-colors rounded-xl border sm:rounded-none sm:border-0 sm:border-b-2 ${active ? 'border-emerald-500/60 bg-emerald-500/10 text-emerald-400 sm:bg-transparent sm:border-emerald-500' : 'border-zinc-800 bg-zinc-900/60 text-zinc-400 sm:bg-transparent sm:border-transparent hover:text-zinc-300 sm:hover:border-zinc-700'}`}
+             >
+               <TabIcon className="w-3.5 h-3.5 shrink-0" /> {label}
+             </button>
+           );
+         })}
       </div>
 
       <div className="flex-1 md:min-h-0 md:overflow-y-auto pb-24 lg:pb-0 custom-scrollbar">
