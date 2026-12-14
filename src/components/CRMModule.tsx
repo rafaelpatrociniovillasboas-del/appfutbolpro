@@ -3,6 +3,7 @@ import { Users, Search, Plus, Filter, MoreVertical, Edit2, Trash2, X, Download, 
 import * as motion from 'motion/react-client';
 import { useToast } from './Toast';
 import { generateAthleteReportPDF } from '../lib/pdf';
+import PlayerCard from './PlayerCard';
 import { AttendanceModule } from './AttendanceModule';
 import { EvolutionModule } from './EvolutionModule';
 import { ReportsModule } from './ReportsModule';
@@ -215,13 +216,7 @@ export function CRMModule({ userRole = 'admin' }: { userRole?: 'admin' | 'teache
 
         {/* Profile Card */}
         <div className="flex flex-col items-center text-center mb-8">
-          <div className="w-20 h-20 rounded-full bg-[#0a1810] border-2 border-emerald-500/30 flex items-center justify-center text-2xl font-black text-emerald-400 mb-4 shadow-lg shadow-emerald-500/10 overflow-hidden">
-            {selectedAthleteDetail.photo && selectedAthleteDetail.photo.trim() !== '' ? (
-              <img src={selectedAthleteDetail.photo} alt={selectedAthleteDetail.name} className="w-full h-full object-cover" />
-            ) : (
-              selectedAthleteDetail.name.charAt(0)
-            )}
-          </div>
+          <PlayerCard athlete={selectedAthleteDetail} showDownload className="w-full max-w-[290px] mb-5" />
           <h2 className="text-xl font-bold text-white">{selectedAthleteDetail.name}</h2>
           <p className="text-xs text-zinc-500 mt-1 font-mono font-bold tracking-wider uppercase">
             {selectedAthleteDetail.category} • {selectedAthleteDetail.position}

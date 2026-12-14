@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Download, FileText, BarChart, Users, DollarSign, Filter, ChevronRight } from 'lucide-react';
+import { Download, FileText, BarChart, Users, DollarSign, Filter, ChevronRight, Sparkles } from 'lucide-react';
+import PlayerCard from './PlayerCard';
+import { overallRating } from '../lib/playerCard';
 import * as motion from 'motion/react-client';
 import { useToast } from './Toast';
 import { getAthletes, Athlete } from '../lib/athleteStore';
@@ -15,6 +17,7 @@ export function ReportsModule({ inline }: { inline?: boolean }) {
   const [athletes, setAthletes] = useState<Athlete[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>('Todos');
   const [selectedAthleteId, setSelectedAthleteId] = useState<number>(1);
+  const [cardsShown, setCardsShown] = useState(12);
 
   useEffect(() => {
     // Fetch live athletes on mount or load
@@ -175,6 +178,56 @@ export function ReportsModule({ inline }: { inline?: boolean }) {
           </div>
         </div>
       </div>
+
+      {/* Ficha destacada: cartita + informe visual */}
+      {selectedAthlete && (
+        <div className="bg-gradient-to-br from-emerald-500/10 via-zinc-950/60 to-zinc-950/60 border border-emerald-500/20 rounded-3xl p-5 sm:p-8 mb-8 flex flex-col md:flex-row gap-6 md:gap-10 items-center">
+          <PlayerCard key={selectedAthlete.id} athlete={selectedAthlete} className="w-full max-w-[270px] shrink-0" />
+          <div className="flex-1 w-full text-center md:text-left">
+            <div className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full mb-3">
+              <Sparkles className="w-3 h-3" /> Cartita del jugador
+            </div>
+            <h3 className="text-2xl sm:text-3xl font-display font-bold text-white tracking-tight">{selectedAthlete.name}</h3>
+            <p className="text-sm text-zinc-400 mt-1">{selectedAthlete.category} · {selectedAthlete.position} · Media {overallRating(selectedAthlete)}</p>
+            <p className="text-sm text-zinc-400 mt-4 leading-relaxed">Mándale a los papás la cartita del hijo y el informe en PDF con foto, gráfico de habilidades y evolución.</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-6">
+              <button onClick={() => handleDownload('Ficha del Jugador')} className="flex items-center justify-center gap-2 bg-emerald-500 text-black py-3 rounded-xl font-bold text-sm hover:bg-emerald-400 transition-colors">
+                <FileText className="w-4 h-4" /> Informe PDF
+              </button>
+              <button onClick={() => import('../lib/playerCard').then(m => m.downloadPlayerCard(selectedAthlete)).then(() => addToast('¡Cartita descargada!', 'success'))} className="flex items-center justify-center gap-2 bg-zinc-900 border border-zinc-700 text-white py-3 rounded-xl font-bold text-sm hover:bg-zinc-800 transition-colors">
+                <Download className="w-4 h-4" /> Descargar cartita
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Cartitas del equipo */}
+      {filteredAthletes.length > 0 && (
+        <div className="mb-10">
+          <div className="flex items-end justify-between mb-4">
+            <div>
+              <h3 className="text-lg font-bold text-white">Cartitas del equipo</h3>
+              <p className="text-xs text-zinc-500 mt-0.5">{selectedCategory === 'Todos' ? 'Todas las categorías' : selectedCategory} · toca una cartita para ver su informe</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+            {filteredAthletes.slice(0, cardsShown).map(a => (
+              <PlayerCard
+                key={a.id}
+                athlete={a}
+                onClick={() => { setSelectedAthleteId(a.id); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                className={`rounded-2xl transition-transform hover:-translate-y-1 ${a.id === selectedAthlete?.id ? 'ring-2 ring-emerald-400 ring-offset-2 ring-offset-[#050a07]' : ''}`}
+              />
+            ))}
+          </div>
+          {filteredAthletes.length > cardsShown && (
+            <button onClick={() => setCardsShown(n => n + 12)} className="mt-5 w-full py-3 rounded-xl border border-zinc-800 bg-zinc-900 text-sm font-bold text-zinc-300 hover:bg-zinc-800">
+              Ver más cartitas ({filteredAthletes.length - cardsShown})
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Reports Catalog Layout */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 pb-6">

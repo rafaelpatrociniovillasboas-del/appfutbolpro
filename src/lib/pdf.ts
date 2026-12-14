@@ -4,6 +4,7 @@ import { logger } from './logger';
 import { LOGO_BASE64 } from './logoData';
 import { getSettings } from './settingsStore';
 import { isActiveStatus } from './athleteStore';
+import { renderPlayerCard, cardStats, overallRating } from './playerCard';
 
 // Finance statuses are stored in Portuguese ('Pago', 'Pendente'); PDFs are read by Spanish-speaking parents
 function financeStatusLabel(status?: string): string {
@@ -238,112 +239,191 @@ function getCircularImageDataUrl(dataUrl: string): Promise<string> {
 }
 
 export async function generateAthleteReportPDF(athlete: any) {
-  const doc = createPDF('Ficha Individual del Jugador');
-  
-  doc.setTextColor(0, 0, 0);
-  doc.setFontSize(16);
-  doc.setFont('helvetica', 'bold');
-  doc.text(`Ficha Técnica: ${athlete.name}`, 15, 45);
-  
-  doc.setFontSize(10);
-  doc.setFont('helvetica', 'normal');
-  doc.text(`Categoría: ${athlete.category}`, 15, 52);
-  doc.text(`Posición: ${athlete.position}`, 80, 52);
-  doc.text(`Nacimiento: ${athlete.birthDate ? athlete.birthDate.split('-').reverse().join('/') : 'No registrado'}`, 15, 58);
-  doc.text(`Contacto: ${athlete.phone || 'N/A'}`, 100, 58);
+  const doc = new jsPDF();
+  doc.setFont('helvetica');
+  const settings = getSettings();
+  const brandName = (settings.schoolName || '').trim() || 'FútbolPro';
+  const brandLogo = settings.schoolLogo || LOGO_BASE64;
+  const overall = overallRating(athlete);
+  const stats = cardStats(athlete);
+  const NAMES: Record<string, string> = { speed: 'Velocidad', passing: 'Pase y control', shooting: 'Definición', agility: 'Agilidad', tactics: 'Táctica', tackling: 'Recuperación' };
+  const hist: any[] = Array.isArray(athlete.presenceHistory) ? athlete.presenceHistory : [];
+  const presentCount = hist.filter((h) => h.present).length;
+  const attendance = hist.length ? Math.round((presentCount / hist.length) * 100) : null;
+  const EMERALD: [number, number, number] = [16, 185, 129];
 
-  if (athlete.photo) {
+  // ---------- Encabezado oscuro con la cartita ----------
+  doc.setFillColor(5, 10, 7);
+  doc.rect(0, 0, 210, 112, 'F');
+  doc.setFillColor(...EMERALD);
+  doc.rect(0, 112, 210, 1.6, 'F');
+
+  if (brandLogo) {
     try {
-      const circularPhoto = await getCircularImageDataUrl(athlete.photo);
-      // Photo is 28x28 starting at X=165, Y=34 (Center: X=179, Y=48, Radius=14)
-      doc.addImage(circularPhoto, 'PNG', 165, 34, 28, 28);
-
-      // Elegant emerald border ring
-      doc.setDrawColor(16, 185, 129); // emerald-500
-      doc.setLineWidth(1);
-      doc.circle(179, 48, 14, 'S');
-
-      // Subtle outer accent ring
-      doc.setDrawColor(209, 250, 229); // emerald-100
-      doc.setLineWidth(0.4);
-      doc.circle(179, 48, 14.8, 'S');
-    } catch {
-      try {
-        doc.addImage(athlete.photo, 'PNG', 165, 34, 28, 28);
-        doc.setDrawColor(16, 185, 129);
-        doc.setLineWidth(1);
-        doc.circle(179, 48, 14, 'S');
-      } catch (e) {
-        logger.error('system', 'Error rendering athlete photo in PDF', e);
-      }
-    }
+      const props = doc.getImageProperties(brandLogo);
+      const r = props.width / props.height;
+      const w = r >= 1 ? 12 : 12 * r, h = r >= 1 ? 12 / r : 12;
+      doc.addImage(brandLogo, 'PNG', 12 + (12 - w) / 2, 7 + (12 - h) / 2, w, h);
+    } catch (e) { logger.error('system', 'Error rendering logo in PDF', e); }
   }
-
-  // Stats table
-  const ratings = athlete.ratings || { speed: 70, passing: 70, shooting: 70, agility: 70, tactics: 70, tackling: 70 };
-  const avg = ((ratings.speed + ratings.passing + ratings.shooting + ratings.agility + ratings.tactics + ratings.tackling) / 6).toFixed(1);
-
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(12);
-  doc.text('Evaluación de Competencias Técnicas y Físicas (0-100)', 15, 66);
-  
-  autoTable(doc, {
-    startY: 72,
-    head: [['Atributo', 'Puntuación', 'Promedio de Referencia']],
-    body: [
-      ['Velocidad y Aceleración', `${ratings.speed}`, '75'],
-      ['Pase y Control', `${ratings.passing}`, '75'],
-      ['Finalización (Tiro / Cabeceo)', `${ratings.shooting}`, '75'],
-      ['Agilidad y Coordinación', `${ratings.agility}`, '75'],
-      ['Posicionamiento Táctico', `${ratings.tactics}`, '75'],
-      ['Recuperación y Marcaje', `${ratings.tackling}`, '75'],
-      ['PROMEDIO GLOBAL', `${avg}`, '75']
-    ],
-    theme: 'grid',
-    headStyles: { fillColor: [5, 10, 7] },
-    columnStyles: {
-      1: { fontStyle: 'bold' }
-    }
+  doc.setTextColor(52, 211, 153);
+  doc.text(brandName, 27, 15, { maxWidth: 100 });
+  doc.setFontSize(9);
+  doc.setTextColor(161, 161, 170);
+  doc.text('INFORME DE EVOLUCIÓN DEL JUGADOR', 198, 15, { align: 'right' });
+
+  try {
+    const card = await renderPlayerCard(athlete, 1);
+    doc.addImage(card, 'PNG', 12, 22, 62, 86.8);
+  } catch (e) { logger.error('system', 'Error rendering player card in PDF', e); }
+
+  const rx = 84;
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(athlete.name && athlete.name.length > 22 ? 19 : 24);
+  doc.text(athlete.name || 'Jugador', rx, 36, { maxWidth: 114 });
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(11);
+  doc.setTextColor(161, 161, 170);
+  const birth = athlete.birthDate ? ` · Nac. ${athlete.birthDate.split('-').reverse().join('/')}` : '';
+  doc.text(`${athlete.category || ''} · ${athlete.position || ''}${birth}`, rx, 44, { maxWidth: 114 });
+
+  // Tres indicadores grandes
+  const tiles = [
+    { label: 'MEDIA GENERAL', value: String(overall), color: EMERALD },
+    { label: 'ASISTENCIA', value: attendance === null ? '—' : `${attendance}%`, color: [96, 165, 250] as [number, number, number] },
+    { label: 'EVOLUCIÓN', value: `+${athlete.evolution || 0}%`, color: [251, 191, 36] as [number, number, number] },
+  ];
+  tiles.forEach((t, i) => {
+    const tx = rx + i * 38.5;
+    doc.setFillColor(24, 24, 27);
+    doc.setDrawColor(39, 39, 42);
+    doc.roundedRect(tx, 54, 35, 30, 3, 3, 'FD');
+    doc.setFillColor(...t.color);
+    doc.rect(tx + 3, 57, 8, 1.2, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(22);
+    doc.setTextColor(255, 255, 255);
+    doc.text(t.value, tx + 3, 73);
+    doc.setFontSize(6.5);
+    doc.setTextColor(161, 161, 170);
+    doc.text(t.label, tx + 3, 80);
   });
 
-  let startY = (doc as any).lastAutoTable?.finalY ? (doc as any).lastAutoTable.finalY + 12 : 155;
+  // Asistencia: últimos entrenamientos
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.5);
+  doc.setTextColor(161, 161, 170);
+  doc.text(hist.length ? `ÚLTIMOS ${Math.min(hist.length, 16)} ENTRENAMIENTOS` : 'ASISTENCIA', rx, 93);
+  const last = hist.slice(-16);
+  if (last.length) {
+    last.forEach((h, i) => {
+      if (h.present) doc.setFillColor(...EMERALD); else doc.setFillColor(244, 63, 94);
+      doc.circle(rx + 3 + i * 7, 99, 2.4, 'F');
+    });
+  } else {
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(113, 113, 122);
+    doc.text('Sin registros de asistencia todavía.', rx, 99);
+  }
 
-  // Highlights
+  // ---------- Habilidades: radar + barras ----------
+  doc.setTextColor(9, 9, 11);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(12);
-  doc.text('Análisis de Rendimiento y Desarrollo', 15, startY);
-  
-  doc.setFontSize(10);
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(16, 185, 129); // emerald
-  doc.text(`Mayor Evolución (+${athlete.evolution || 0}%):`, 15, startY + 8);
+  doc.setFontSize(14);
+  doc.text('Habilidades', 14, 128);
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(60, 60, 60);
-  const splitEvol = doc.splitTextToSize(athlete.evolutionComment || 'Progreso constante en el desarrollo general.', 180);
-  doc.text(splitEvol, 15, startY + 14);
+  doc.setFontSize(9);
+  doc.setTextColor(113, 113, 122);
+  doc.text('Evaluación del entrenador de 0 a 100', 14, 134);
 
-  startY += 16 + (splitEvol.length * 5);
-
+  const cx = 54, cy = 184, R = 33;
+  const pt = (i: number, v: number) => {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / stats.length;
+    return [cx + Math.cos(a) * R * v, cy + Math.sin(a) * R * v];
+  };
+  doc.setLineWidth(0.25);
+  doc.setDrawColor(212, 212, 216);
+  [0.25, 0.5, 0.75, 1].forEach((lvl) => {
+    for (let i = 0; i < stats.length; i++) {
+      const [x1, y1] = pt(i, lvl), [x2, y2] = pt((i + 1) % stats.length, lvl);
+      doc.line(x1, y1, x2, y2);
+    }
+  });
+  for (let i = 0; i < stats.length; i++) { const [x1, y1] = pt(i, 1); doc.line(cx, cy, x1, y1); }
+  const poly = stats.map((s, i) => pt(i, s.value / 100));
+  const deltas = poly.slice(1).map((p, i) => [p[0] - poly[i][0], p[1] - poly[i][1]]);
+  try {
+    const GState = (doc as any).GState;
+    doc.setGState(new GState({ opacity: 0.35 }));
+    doc.setFillColor(...EMERALD);
+    doc.lines(deltas, poly[0][0], poly[0][1], [1, 1], 'F', true);
+    doc.setGState(new GState({ opacity: 1 }));
+  } catch { /* sin transparencia: solo el contorno */ }
+  doc.setDrawColor(...EMERALD);
+  doc.setLineWidth(0.9);
+  doc.lines(deltas, poly[0][0], poly[0][1], [1, 1], 'S', true);
+  poly.forEach(([x, y]) => { doc.setFillColor(...EMERALD); doc.circle(x, y, 1.1, 'F'); });
   doc.setFont('helvetica', 'bold');
-  doc.setTextColor(244, 63, 94); // rose
-  doc.text('Punto de Atención / Siguiente Acción:', 15, startY);
+  doc.setFontSize(8);
+  doc.setTextColor(63, 63, 70);
+  stats.forEach((s, i) => {
+    const [x, y] = pt(i, 1.22);
+    doc.text(`${s.label} ${s.value}`, x, y + 1, { align: 'center' });
+  });
+
+  const bx = 104, bw = 92;
+  stats.forEach((s, i) => {
+    const by = 156 + i * 11;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9.5);
+    doc.setTextColor(39, 39, 42);
+    doc.text(NAMES[s.key] || s.label, bx, by);
+    doc.text(String(s.value), bx + bw, by, { align: 'right' });
+    doc.setFillColor(228, 228, 231);
+    doc.roundedRect(bx, by + 1.8, bw, 2.8, 1.4, 1.4, 'F');
+    const col: [number, number, number] = s.value >= 80 ? EMERALD : s.value >= 65 ? [251, 191, 36] : [244, 63, 94];
+    doc.setFillColor(...col);
+    doc.roundedRect(bx, by + 1.8, Math.max(3, (bw * s.value) / 100), 2.8, 1.4, 1.4, 'F');
+  });
+
+  // ---------- Comentarios del entrenador ----------
+  let y = 234;
+  const box = (title: string, text: string, fill: [number, number, number], accent: [number, number, number]) => {
+    doc.setFontSize(10);
+    const lines = doc.splitTextToSize(text, 172);
+    const h = 13 + lines.length * 4.8;
+    doc.setFillColor(...fill);
+    doc.roundedRect(14, y, 182, h, 3, 3, 'F');
+    doc.setFillColor(...accent);
+    doc.rect(14, y, 1.6, h, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(...accent);
+    doc.text(title, 20, y + 7);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(39, 39, 42);
+    doc.text(lines, 20, y + 13);
+    y += h + 5;
+  };
+  box(`Lo que más mejoró (+${athlete.evolution || 0}%)`, athlete.evolutionComment || 'Progreso constante en el desarrollo general.', [236, 253, 245], [5, 150, 105]);
+  box('Próximo objetivo', athlete.attenComment || 'Mantener el enfoque en la planificación deportiva.', [255, 241, 242], [225, 29, 72]);
+
+  // ---------- Pie ----------
+  doc.setDrawColor(228, 228, 231);
+  doc.setLineWidth(0.3);
+  doc.line(14, 282, 196, 282);
   doc.setFont('helvetica', 'normal');
-  doc.setTextColor(60, 60, 60);
-  const splitAtten = doc.splitTextToSize(athlete.attenComment || 'Mantener el enfoque en la planificación deportiva.', 180);
-  doc.text(splitAtten, 15, startY + 6);
+  doc.setFontSize(8.5);
+  doc.setTextColor(113, 113, 122);
+  const finance = athlete.finance || {};
+  const status = !athlete.status || isActiveStatus(athlete.status) ? 'Activo' : 'Inactivo';
+  const fee = finance.amount ? ` · Cuota: ${financeStatusLabel(finance.status)} (${finance.amount})` : '';
+  doc.text(`Registro: ${status}${fee}`, 14, 288);
+  doc.text(`${brandName} · ${new Date().toLocaleDateString('es')}`, 196, 288, { align: 'right' });
 
-  // Footer / Status
-  startY += 15 + (splitAtten.length * 5);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.setTextColor(0, 0, 0);
-  doc.text(`Estado de Registro: ${!athlete.status || isActiveStatus(athlete.status) ? 'Activo' : 'Inactivo'}`, 15, startY);
-  
-  const currencyCode = getSettings().currencyCode;
-  const finance = athlete.finance || { status: 'Pagado', amount: `${currencyCode} 150.00` };
-  doc.text(`Cuota Mensual: ${financeStatusLabel(finance.status)} (${finance.amount})`, 100, startY);
-
-  doc.save(`Ficha_${athlete.name.replace(/\s+/g, '_')}.pdf`);
+  doc.save(`Informe_${(athlete.name || 'jugador').replace(/\s+/g, '_')}.pdf`);
 }
 
 export function generateCategoryAttendancePDF(category: string, athletes: any[]) {
