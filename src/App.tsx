@@ -27,6 +27,7 @@ import { PersonalModule } from './components/PersonalModule';
 import { InstallAppModule } from './components/InstallAppModule';
 import { ReportsModule } from './components/ReportsModule';
 import { TutorialModule } from './components/TutorialModule';
+import { TacticalBoardModule } from './components/TacticalBoardModule';
 
 // Hook localStorage globally to trace changes and sync
 if (typeof window !== 'undefined' && !(window as any)._localStorageHooked) {
@@ -240,6 +241,7 @@ export default function App() {
       // Functional modules
       case 'planner': return <PlannerModule drills={drills} />;
       case 'builder': return <BuilderModule drills={drills} />;
+      case 'tactics': return <TacticalBoardModule />;
       case 'crm': return <CRMModule userRole={userRole} />;
       case 'finance': return <FinanceModule />;
       case 'billing': return <BillingModule />;

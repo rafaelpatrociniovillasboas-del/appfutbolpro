@@ -29,7 +29,8 @@ import {
   Flame,
   Tag,
   ChevronRight,
-  Globe
+  Globe,
+  PenTool
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import * as motion from 'motion/react-client';
@@ -57,7 +58,8 @@ export type ModuleId =
   | 'ai'
   | 'logs'
   | 'install'
-  | 'tutorial';
+  | 'tutorial'
+  | 'tactics';
 
 interface PlatformLayoutProps {
   children: React.ReactNode;
@@ -80,10 +82,14 @@ export function PlatformLayout({
   const [isCurrencyModalOpen, setIsCurrencyModalOpen] = useState(false);
 
   const modules = [
+    { id: 'tutorial', label: 'Tutorial del Entrenador', icon: BookOpen, category: 'Empieza aquí', badge: 'Guía' },
+    { id: 'marketplace', label: 'Ofertas VIP', icon: Tag, category: 'Empieza aquí', vip: true },
+
     { id: 'dashboard', label: 'Panel Ejecutivo', icon: LayoutDashboard, category: 'Gestión' },
     { id: 'library', label: 'Biblioteca Inteligente', icon: Library, category: 'Entrenamiento' },
     { id: 'planner', label: 'Planificador de Temporada', icon: CalendarDays, category: 'Entrenamiento' },
     { id: 'builder', label: 'Creador de Entrenamientos', icon: Dumbbell, category: 'Entrenamiento' },
+    { id: 'tactics', label: 'Pizarra Táctica', icon: PenTool, category: 'Entrenamiento', badge: 'Nuevo' },
     
     { id: 'crm', label: 'Gestión de Jugadores', icon: Users, category: 'Jugadores' },
 
@@ -94,8 +100,7 @@ export function PlatformLayout({
     { id: 'ai', label: 'IA Ejecutiva (Copilot)', icon: Bot, category: 'Inteligencia', highlight: true },
 
     { id: 'install', label: 'Instalar App', icon: Smartphone, category: 'Sistema' },
-    { id: 'tutorial', label: 'Tutorial del Entrenador', icon: BookOpen, category: 'Sistema' },
-  ];
+  ] as { id: string; label: string; icon: React.ElementType; category: string; highlight?: boolean; badge?: string; vip?: boolean }[];
 
   const filteredModules = modules;
 
@@ -153,61 +158,6 @@ export function PlatformLayout({
         </div>
 
         <div className="flex-1 overflow-y-auto px-4 py-2 scrollbar-thin scrollbar-thumb-zinc-800 pb-24 lg:pb-6">
-          {/* Highlighted VIP Offers Card - Top of Navigation */}
-          <div className="mb-5">
-            <button
-              onClick={() => handleNav('marketplace')}
-              className={cn(
-                "w-full text-left p-3 rounded-xl border transition-all duration-300 relative overflow-hidden group cursor-pointer shadow-lg",
-                activeModule === 'marketplace'
-                  ? "bg-gradient-to-br from-amber-500/20 via-zinc-900 to-amber-950/40 border-amber-400/80 shadow-amber-500/10 ring-1 ring-amber-400/30"
-                  : "bg-gradient-to-br from-amber-500/10 via-zinc-900/90 to-zinc-950 border-amber-500/30 hover:border-amber-400/70 hover:from-amber-500/15 hover:shadow-amber-500/10 shadow-black/40"
-              )}
-            >
-              {/* Glow Accent Background */}
-              <div className="absolute top-0 right-0 w-24 h-24 bg-amber-500/10 rounded-full blur-xl pointer-events-none group-hover:bg-amber-500/20 transition-all" />
-
-              <div className="flex items-center justify-between mb-1.5 relative z-10">
-                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/30 text-[10px] font-black uppercase font-mono tracking-wider text-amber-400">
-                  <Flame className="w-3 h-3 text-amber-400 fill-amber-400 animate-pulse" />
-                  Ofertas VIP
-                </span>
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between relative z-10">
-                <div className="flex items-center gap-2.5">
-                  <div className={cn(
-                    "w-8 h-8 rounded-lg flex items-center justify-center border transition-colors shrink-0",
-                    activeModule === 'marketplace'
-                      ? "bg-amber-500/20 border-amber-400/50 text-amber-300"
-                      : "bg-amber-500/10 border-amber-500/25 text-amber-400 group-hover:bg-amber-500/20 group-hover:border-amber-400/40"
-                  )}>
-                    <Tag className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h4 className={cn(
-                      "text-xs font-display font-black tracking-tight leading-tight group-hover:text-amber-300 transition-colors",
-                      activeModule === 'marketplace' ? "text-amber-300" : "text-white"
-                    )}>
-                      Mis Ofertas & Packs
-                    </h4>
-                    <p className="text-[10px] text-zinc-400 font-medium leading-none mt-0.5">
-                      Packs y recursos exclusivos
-                    </p>
-                  </div>
-                </div>
-                <ChevronRight className={cn(
-                  "w-4 h-4 text-amber-400 transition-transform group-hover:translate-x-0.5 shrink-0",
-                  activeModule === 'marketplace' && "text-amber-300"
-                )} />
-              </div>
-            </button>
-          </div>
-
           {categories.map((category) => (
             <div key={category} className="mb-6">
               <h3 className="px-3 text-[10px] font-bold uppercase tracking-widest text-zinc-500 mb-2">
@@ -227,11 +177,14 @@ export function PlatformLayout({
                         isActive 
                           ? "bg-emerald-500/10 text-emerald-400 border py-2 px-2.5 border-emerald-500/20" 
                           : "text-zinc-400 hover:text-white hover:bg-zinc-900",
-                        module.highlight && !isActive && "text-emerald-500/70 hover:text-emerald-400"
+                        module.highlight && !isActive && "text-emerald-500/70 hover:text-emerald-400",
+                        module.vip && (isActive
+                          ? "!bg-amber-500/15 !text-amber-300 !border-amber-400/40"
+                          : "text-amber-300/90 bg-amber-500/[0.06] border border-amber-500/20 hover:!text-amber-200 hover:!bg-amber-500/10")
                       )}
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <Icon className={cn("w-4 h-4 shrink-0", isActive ? "text-emerald-400" : "text-zinc-500 group-hover:text-zinc-300", module.highlight && "text-emerald-500", isCurrency && "text-emerald-400")} />
+                        <Icon className={cn("w-4 h-4 shrink-0", isActive ? "text-emerald-400" : "text-zinc-500 group-hover:text-zinc-300", module.highlight && "text-emerald-500", isCurrency && "text-emerald-400", module.vip && "!text-amber-400")} />
                         <span className="truncate">{module.label}</span>
                       </div>
 
@@ -239,6 +192,18 @@ export function PlatformLayout({
                         <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0 flex items-center gap-1">
                           <span>{settings.currencyFlag || '🌎'}</span>
                           <span>{settings.currencyIso || 'USD'}</span>
+                        </span>
+                      )}
+
+                      {module.badge && (
+                        <span className="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-500 text-black shrink-0">
+                          {module.badge}
+                        </span>
+                      )}
+
+                      {module.vip && (
+                        <span className="inline-flex items-center gap-1 text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-500/30 text-amber-400 shrink-0">
+                          <Flame className="w-2.5 h-2.5 fill-amber-400" /> VIP
                         </span>
                       )}
 
