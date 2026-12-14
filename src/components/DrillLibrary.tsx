@@ -95,6 +95,8 @@ function InAppVideo({ id, title }: { id: string; title: string; key?: React.Key 
         ref={videoRef}
         key={sources[srcIdx]}
         src={sources[srcIdx]}
+        // Modo CORS: el Cloudflare responde con Access-Control-Allow-Origin y así el navegador no bloquea el video en otro dominio
+        crossOrigin={srcIdx === 0 ? 'anonymous' : undefined}
         poster={`thumbs/${id}.webp`}
         title={title}
         controls={phase === 'playing'}
