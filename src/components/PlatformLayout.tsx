@@ -87,6 +87,7 @@ export function PlatformLayout({
 
   const modules = [
     { id: 'tutorial', label: 'Tutorial del Entrenador', icon: BookOpen, category: 'Empieza aquí', badge: 'Guía' },
+    { id: 'escolinha', label: 'Logo de mi Escuelita', icon: Shield, category: 'Empieza aquí' },
     { id: 'marketplace', label: 'Ofertas VIP', icon: Tag, category: 'Empieza aquí', vip: true },
 
     { id: 'dashboard', label: 'Panel Ejecutivo', icon: LayoutDashboard, category: 'Gestión' },
@@ -103,7 +104,6 @@ export function PlatformLayout({
 
     { id: 'ai', label: 'IA Ejecutiva (Copilot)', icon: Bot, category: 'Inteligencia', highlight: true },
 
-    { id: 'escolinha', label: 'Mi Escuelita (logo y nombre)', icon: Shield, category: 'Sistema' },
     { id: 'install', label: 'Instalar App', icon: Smartphone, category: 'Sistema' },
   ] as { id: string; label: string; icon: React.ElementType; category: string; highlight?: boolean; badge?: string; vip?: boolean }[];
 
