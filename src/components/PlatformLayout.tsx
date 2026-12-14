@@ -30,8 +30,11 @@ import {
   Tag,
   ChevronRight,
   Globe,
-  PenTool
+  PenTool,
+  Mail,
+  Shield
 } from 'lucide-react';
+import { SchoolBrand } from './SchoolBrand';
 import { cn } from '../lib/utils';
 import * as motion from 'motion/react-client';
 import { auth } from '../firebase';
@@ -59,7 +62,8 @@ export type ModuleId =
   | 'logs'
   | 'install'
   | 'tutorial'
-  | 'tactics';
+  | 'tactics'
+  | 'escolinha';
 
 interface PlatformLayoutProps {
   children: React.ReactNode;
@@ -99,6 +103,7 @@ export function PlatformLayout({
 
     { id: 'ai', label: 'IA Ejecutiva (Copilot)', icon: Bot, category: 'Inteligencia', highlight: true },
 
+    { id: 'escolinha', label: 'Mi Escuelita (logo y nombre)', icon: Shield, category: 'Sistema' },
     { id: 'install', label: 'Instalar App', icon: Smartphone, category: 'Sistema' },
   ] as { id: string; label: string; icon: React.ElementType; category: string; highlight?: boolean; badge?: string; vip?: boolean }[];
 
@@ -121,12 +126,7 @@ export function PlatformLayout({
       
       {/* Mobile Header */}
       <div className="lg:hidden absolute top-0 left-0 right-0 h-16 bg-zinc-950/80 backdrop-blur-md border-b border-zinc-800/80 flex items-center justify-between px-4 z-30">
-        <button onClick={() => onNavigate('dashboard')} className="flex items-center gap-2 text-left focus:outline-none">
-          <div className="w-8 h-8 rounded-lg overflow-hidden flex items-center justify-center">
-            <img src="https://i.postimg.cc/HsKz3wQQ/logo-futbol-pro.png" alt="Logo" referrerPolicy="no-referrer" className="w-full h-full object-contain" />
-          </div>
-          <span className="font-display font-bold text-white">Fútbol<span className="text-emerald-500">Pro</span></span>
-        </button>
+        <SchoolBrand size="sm" onClick={() => onNavigate('dashboard')} />
 
         <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="p-2 text-zinc-400 hover:text-white">
           {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -139,16 +139,7 @@ export function PlatformLayout({
         mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
       )}>
         <div className="p-4 lg:p-6 pb-3 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 lg:w-10 lg:h-10 rounded-xl overflow-hidden flex items-center justify-center shadow-emerald-500/10 shadow-lg">
-              <img src="https://i.postimg.cc/HsKz3wQQ/logo-futbol-pro.png" alt="Logo" referrerPolicy="no-referrer" className="w-full h-full object-contain" />
-            </div>
-            <div>
-              <h1 className="font-display font-black text-lg lg:text-xl text-white leading-none">
-                Fútbol<span className="text-emerald-500">Pro</span>
-              </h1>
-            </div>
-          </div>
+          <SchoolBrand onClick={() => { onNavigate('escolinha'); setMobileMenuOpen(false); }} />
           <button 
             onClick={() => setMobileMenuOpen(false)} 
             className="lg:hidden p-1.5 text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-900 transition-colors"
@@ -246,20 +237,18 @@ export function PlatformLayout({
             </div>
           </div>
           
-          {/* Suporte Widget */}
+          {/* Soporte por e-mail */}
           <div className="px-3 mb-4 mt-auto">
             <a 
-              href="https://api.whatsapp.com/send?phone=5521966225174&text=Ol%C3%A1%2C%20gostaria%20de%20atendimento%20da%20plataforma%20F%C3%BAtbolPro!"
-              target="_blank"
-              rel="noopener noreferrer"
+              href="mailto:suportedrillforge@gmail.com?subject=Soporte%20F%C3%BAtbolPro&body=Hola%2C%20necesito%20ayuda%20con%20la%20plataforma%20F%C3%BAtbolPro."
               className="flex items-center gap-3 p-3 bg-emerald-950/20 hover:bg-emerald-950/40 border border-emerald-500/15 rounded-xl group transition-all"
             >
               <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0 group-hover:scale-105 transition-transform">
-                <MessageSquare className="w-4 h-4" />
+                <Mail className="w-4 h-4" />
               </div>
               <div className="overflow-hidden">
-                <span className="text-[10px] font-black uppercase text-emerald-400 tracking-wider block">Soporte WhatsApp</span>
-                <span className="text-xs text-zinc-300 font-bold block truncate">+55 21 96622-5174</span>
+                <span className="text-[10px] font-black uppercase text-emerald-400 tracking-wider block">Soporte por E-mail</span>
+                <span className="text-[11px] tracking-tight text-zinc-300 font-bold block break-all leading-tight">suportedrillforge@gmail.com</span>
               </div>
             </a>
           </div>

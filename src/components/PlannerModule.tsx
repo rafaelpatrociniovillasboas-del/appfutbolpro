@@ -104,7 +104,8 @@ export function PlannerModule({ drills = [] }: PlannerModuleProps) {
 
     if (saved) {
       try {
-        setEvents(JSON.parse(saved));
+        const evs = JSON.parse(saved);
+        setEvents(isRealCustomUser() && Array.isArray(evs) ? evs.filter((e: any) => !e?.demo) : evs);
       } catch (e) {
         console.error('Error parsing scheduled events', e);
       }

@@ -124,7 +124,8 @@ export function BillingModule() {
     msg = msg.replace(/{responsavel}/gi, responsibleName);
     msg = msg.replace(/{vencimento}/gi, dueDate);
     msg = msg.replace(/{valor}/gi, amount);
-    msg = msg.replace(/{academia}/gi, 'FútbolPro');
+    const schoolName = (settings.schoolName || '').trim();
+    msg = msg.replace(/{academia}/gi, schoolName ? `escuelita ${schoolName}` : 'escuelita');
     msg = msg.replace(/{mes}/gi, capitalizedMonth);
     msg = msg.replace(/{status}/gi, status);
     return msg;

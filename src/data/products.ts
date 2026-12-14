@@ -21,7 +21,7 @@ export const COMPLEMENTARY_PRODUCTS: ComplementaryProduct[] = [
     badge: 'Más Vendido 🔥',
     price: 'US$ 4,90',
     originalPrice: 'US$ 29,90',
-    imageUrl: 'https://i.postimg.cc/zf0Qrp8F/Chat-GPT-Image-24-de-ago-de-2026-18-45-24.png',
+    imageUrl: 'img/Chat-GPT-Image-24-de-ago-de-2026-18-45-24.png',
     checkoutUrl: 'https://pay.hotmart.com/Y107253272E',
     description: 'Colección definitiva de más de 500 ejercicios prácticos en vídeo para fútbol sala. Metodología profesional explicada paso a paso para todas las etapas formativas y competitivas.',
     highlights: [
@@ -39,7 +39,7 @@ export const COMPLEMENTARY_PRODUCTS: ComplementaryProduct[] = [
     badge: 'Captación & Crecimiento 🎯',
     price: 'US$ 6,90',
     originalPrice: 'US$ 39,90',
-    imageUrl: 'https://i.postimg.cc/Y0RNG2qz/Chat-GPT-Image-24-de-ago-de-2026-19-02-20.png',
+    imageUrl: 'img/Chat-GPT-Image-24-de-ago-de-2026-19-02-20.png',
     checkoutUrl: 'https://pay.hotmart.com/L107253721Y',
     description: 'Guía práctica y embudos de atracción para llenar las clases de tu escuela deportiva, aumentar la retención de jugadores y multiplicar inscripciones mes a mes.',
     highlights: [
@@ -57,7 +57,7 @@ export const COMPLEMENTARY_PRODUCTS: ComplementaryProduct[] = [
     badge: 'Salud & Rendimiento 🛡️',
     price: 'US$ 5,90',
     originalPrice: 'US$ 34,90',
-    imageUrl: 'https://i.postimg.cc/kXh8kpVJ/Chat-GPT-Image-24-de-ago-de-2026-19-06-24.png',
+    imageUrl: 'img/Chat-GPT-Image-24-de-ago-de-2026-19-06-24.png',
     checkoutUrl: 'https://pay.hotmart.com/D107254059J',
     description: 'Protocolos estructurados de calentamiento dinámico, movilidad articular y ejercicios preventivos para proteger a tus jugadores y elevar su rendimiento físico en la pista y campo.',
     highlights: [
@@ -75,7 +75,7 @@ export const COMPLEMENTARY_PRODUCTS: ComplementaryProduct[] = [
     badge: 'Pizarrón & Táctica ⚡',
     price: 'US$ 4,90',
     originalPrice: 'US$ 27,90',
-    imageUrl: 'https://i.postimg.cc/N0vytqQs/Chat-GPT-Image-24-de-ago-de-2026-19-09-24.png',
+    imageUrl: 'img/Chat-GPT-Image-24-de-ago-de-2026-19-09-24.png',
     checkoutUrl: 'https://pay.hotmart.com/L107254238M',
     description: 'Metodología clara y visual para diseñar, diagramar y transmitir conceptos tácticos a tus alumnos con máxima claridad y rapidez, logrando que ejecuten con confianza.',
     highlights: [
@@ -93,7 +93,7 @@ export const COMPLEMENTARY_PRODUCTS: ComplementaryProduct[] = [
     badge: 'OFERTA ESPECIAL COMBO 💥',
     price: 'US$ 13,90',
     originalPrice: 'US$ 67,00',
-    imageUrl: 'https://i.postimg.cc/PrBJbspK/Chat-GPT-Image-25-de-ago-de-2026-05-34-07.png',
+    imageUrl: 'img/Chat-GPT-Image-25-de-ago-de-2026-05-34-07.png',
     checkoutUrl: 'https://pay.hotmart.com/J107254768Q',
     description: 'Acceso total a la biblioteca completa: 500 entrenamientos en vídeo, sistema de captación de alumnos, protocolo de movilidad/prevención y método de diseño táctico con un 40% de descuento.',
     highlights: [

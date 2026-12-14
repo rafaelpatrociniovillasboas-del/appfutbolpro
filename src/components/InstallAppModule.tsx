@@ -79,7 +79,7 @@ export function InstallAppModule({ onNavigate }: InstallAppModuleProps) {
               </ol>
               <div className="mt-8 flex items-center justify-center bg-zinc-900/30 p-6 rounded-2xl border border-zinc-800/50">
                 <img 
-                  src="https://i.postimg.cc/y8C0jkHc/tela-inicial-google-chrome.png" 
+                  src="img/tela-inicial-google-chrome.png" 
                   alt="Demostración Chrome Android" 
                   className="rounded-xl shadow-xl shadow-black/50 max-w-full h-auto max-h-[500px] object-contain border border-zinc-800"
                   referrerPolicy="no-referrer"
@@ -118,7 +118,7 @@ export function InstallAppModule({ onNavigate }: InstallAppModuleProps) {
               </ol>
               <div className="mt-8 flex items-center justify-center bg-zinc-900/30 p-6 rounded-2xl border border-zinc-800/50">
                 <img 
-                  src="https://i.postimg.cc/N0hC1gNS/imagem-salvar-app-iphone.jpg" 
+                  src="img/imagem-salvar-app-iphone.jpg" 
                   alt="Demostración Safari iPhone" 
                   className="rounded-xl shadow-xl shadow-black/50 max-w-full h-auto max-h-[500px] object-contain border border-zinc-800"
                   referrerPolicy="no-referrer"

@@ -20,9 +20,16 @@ function createPDF(title: string) {
   doc.setFillColor(5, 10, 7); // zinc-950
   doc.rect(0, 0, 210, 30, 'F');
   
-  if (LOGO_BASE64) {
+  const settings = getSettings();
+  const brandName = (settings.schoolName || '').trim() || 'FútbolPro';
+  const brandLogo = settings.schoolLogo || LOGO_BASE64;
+  if (brandLogo) {
     try {
-      doc.addImage(LOGO_BASE64, 'PNG', 12, 4, 22, 22);
+      const props = doc.getImageProperties(brandLogo);
+      const ratio = props.width / props.height;
+      const w = ratio >= 1 ? 22 : 22 * ratio;
+      const h = ratio >= 1 ? 22 / ratio : 22;
+      doc.addImage(brandLogo, 'PNG', 12 + (22 - w) / 2, 4 + (22 - h) / 2, w, h);
     } catch (e) {
       logger.error('system', 'Error rendering logo in PDF', e);
     }
@@ -31,7 +38,8 @@ function createPDF(title: string) {
   doc.setTextColor(52, 211, 153); // emerald-400
   doc.setFontSize(20);
   doc.setFont('helvetica', 'bold');
-  doc.text('FútbolPro', 38, 20);
+  doc.setFontSize(brandName.length > 22 ? 14 : brandName.length > 14 ? 17 : 20);
+  doc.text(brandName, 38, 19, { maxWidth: 95 });
   
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(12);

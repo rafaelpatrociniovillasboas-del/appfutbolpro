@@ -30,6 +30,8 @@ export interface Settings {
   currencyIso: string;    // ISO Code (e.g. 'USD', 'MXN', 'COP')
   currencyName: string;   // Name (e.g. 'Dólar Estadounidense')
   currencyFlag: string;   // Flag (e.g. '🇺🇸')
+  schoolName?: string;    // Nombre de la escuelita (personalización del entrenador)
+  schoolLogo?: string;    // Logo de la escuelita (data URL PNG, ya reducida)
 }
 
 const SETTINGS_KEY = 'futbolpro_settings_v1';
@@ -60,7 +62,9 @@ export function getSettings(): Settings {
           currencyCode: parsed.currencyCode || matched?.symbol || defaultSettings.currencyCode,
           currencyIso: iso,
           currencyName: parsed.currencyName || matched?.name || defaultSettings.currencyName,
-          currencyFlag: parsed.currencyFlag || matched?.flag || defaultSettings.currencyFlag
+          currencyFlag: parsed.currencyFlag || matched?.flag || defaultSettings.currencyFlag,
+          schoolName: typeof parsed.schoolName === 'string' ? parsed.schoolName : '',
+          schoolLogo: typeof parsed.schoolLogo === 'string' ? parsed.schoolLogo : ''
         };
         return cachedSettings;
       }
@@ -130,4 +134,10 @@ if (typeof window !== 'undefined') {
     cachedSettings = null;
     window.dispatchEvent(new Event('settings_updated'));
   });
+}
+
+/** Nombre a mostrar en el app: el de la escuelita, si el entrenador lo configuró. */
+export function getBrandName(settings?: Settings): string {
+  const s = settings || getSettings();
+  return (s.schoolName || '').trim();
 }

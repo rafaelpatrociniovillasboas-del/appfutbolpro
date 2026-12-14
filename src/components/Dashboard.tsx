@@ -1,4 +1,4 @@
-import { Play, Package, ArrowRight, Video, Calendar, Monitor, CloudRain, Phone, MessageSquare } from 'lucide-react';
+import { Play, Package, ArrowRight, Video, Calendar, Monitor, CloudRain, Phone, MessageSquare, Mail } from 'lucide-react';
 import * as motion from 'motion/react-client';
 import { ReactNode } from 'react';
 
@@ -14,7 +14,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
           <div className="flex items-center gap-4">
             <div className="w-16 h-16 rounded-2xl flex items-center justify-center shrink-0 overflow-hidden shadow-emerald-500/10 shadow-lg">
               <img 
-                src="https://i.postimg.cc/HsKz3wQQ/logo-futbol-pro.png" 
+                src="img/logo-futbol-pro.png" 
                 alt="FútbolPro Logo" 
                 className="w-full h-full object-contain"
                 referrerPolicy="no-referrer"
@@ -51,7 +51,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
             <div className="relative z-10 flex flex-col md:flex-row gap-8 items-center">
               <div className="w-full md:w-80 aspect-[16/10] bg-zinc-900 rounded-2xl overflow-hidden border border-zinc-800/80 shrink-0 shadow-lg">
                 <img 
-                  src="https://i.postimg.cc/nr2QZpgv/capa-principal-biblioteca.png" 
+                  src="img/capa-principal-biblioteca.png" 
                   alt="Biblioteca General de Entrenamientos" 
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   referrerPolicy="no-referrer"
@@ -61,9 +61,9 @@ export function Dashboard({ onNavigate }: DashboardProps) {
                 <span className="text-[10px] uppercase tracking-widest font-extrabold text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded border border-emerald-500/20 inline-block mb-3.5">
                   Acceso Vitalicio Habilitado
                 </span>
-                <h3 className="text-3xl font-display font-bold text-white mb-3 group-hover:text-emerald-400 transition-colors">1000 Entrenamientos Profesionales</h3>
+                <h3 className="text-3xl font-display font-bold text-white mb-3 group-hover:text-emerald-400 transition-colors">Casi 700 Entrenamientos en Video</h3>
                 <p className="text-zinc-400 text-base lg:text-lg leading-relaxed max-w-2xl">
-                  Nuestra biblioteca completa con 1000 ejercicios enfocados en calentamiento, regate, pase, finalización y mucho más. Usa los filtros inteligentes para encontrar el entrenamiento ideal para tu sesión de hoy.
+                  Nuestra biblioteca completa con casi 700 entrenamientos en video de calentamiento, gambeta, pase, definición y mucho más. Usa los filtros inteligentes para encontrar el entrenamiento ideal para tu sesión de hoy.
                 </p>
                 <div className="mt-5 flex items-center gap-2 text-zinc-500 group-hover:text-emerald-400 transition-colors text-xs font-bold uppercase tracking-widest">
                   Entrar en la Biblioteca <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
@@ -89,7 +89,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
             <BonusCard 
               index={0}
               icon={<Video className="w-4 h-4 text-emerald-400" />}
-              image="https://i.postimg.cc/wjJTcWvs/Bonus-01-site.png"
+              image="img/Bonus-01-site.png"
               title="100 Sesiones de Entrenamiento Listas"
               description="Sesiones completas y estructuradas desde el calentamiento hasta el partido, listas para aplicar."
               onClick={() => onNavigate('bonus1')}
@@ -98,7 +98,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
             <BonusCard 
               index={1}
               icon={<Calendar className="w-4 h-4 text-emerald-400" />}
-              image="https://i.postimg.cc/k5q9Nqzj/planejamento-anual.png"
+              image="img/planejamento-anual.png"
               title="Planificación Anual para Academias"
               description="Un cronograma completo de qué entrenar cada semana del año para las categorías formativas."
               onClick={() => onNavigate('bonus2')}
@@ -107,7 +107,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
           </div>
         </section>
 
-        {/* Canal de Atención (Soporte WhatsApp) */}
+        {/* Canal de Atención (Soporte por e-mail) */}
         <section className="mt-16 pt-8 border-t border-zinc-850">
           <motion.div 
             initial={{ opacity: 0, y: 15 }}
@@ -117,28 +117,26 @@ export function Dashboard({ onNavigate }: DashboardProps) {
           >
             <div className="flex items-start sm:items-center gap-4">
               <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0 shadow-lg shadow-emerald-500/5">
-                <MessageSquare className="w-6 h-6" />
+                <Mail className="w-6 h-6" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
                   <span className="text-[10px] uppercase tracking-widest font-extrabold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">Soporte Directo</span>
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                  <span className="text-[11px] text-emerald-400 font-medium">En Línea</span>
+                  <span className="text-[11px] text-emerald-400 font-medium">En línea</span>
                 </div>
-                <h3 className="text-xl font-display font-bold text-white mt-1.5">Canal de Atención en WhatsApp</h3>
+                <h3 className="text-xl font-display font-bold text-white mt-1.5">Canal de Atención por E-mail</h3>
                 <p className="text-zinc-400 text-sm leading-relaxed mt-1 max-w-xl">
-                  ¿Dudas con entrenamientos, bonos, pagos o problemas de acceso? Contacta a nuestro equipo de soporte por WhatsApp: <strong className="text-white">+55 (21) 96622-5174</strong>
+                  ¿Dudas con entrenamientos, bonos, pagos o problemas de acceso? Escríbele a nuestro equipo de soporte por e-mail: <strong className="text-white break-all">suportedrillforge@gmail.com</strong>
                 </p>
               </div>
             </div>
             
             <a 
-              href="https://api.whatsapp.com/send?phone=5521966225174&text=Hola%2C%20quisiera%20atenci%C3%B3n%20sobre%20la%20plataforma%20F%C3%BAtbolPro!"
-              target="_blank"
-              rel="noopener noreferrer"
+              href="mailto:suportedrillforge@gmail.com?subject=Soporte%20F%C3%BAtbolPro&body=Hola%2C%20necesito%20ayuda%20con%20la%20plataforma%20F%C3%BAtbolPro."
               className="w-full md:w-auto shrink-0 inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-sm rounded-xl transition-all shadow-lg hover:shadow-emerald-500/10 active:scale-95 cursor-pointer"
             >
-              Contactar en WhatsApp
+              Enviar e-mail
               <ArrowRight className="w-4 h-4" />
             </a>
           </motion.div>

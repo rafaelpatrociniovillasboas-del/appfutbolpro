@@ -79,7 +79,7 @@ export function Sidebar({
       <div className="flex items-center gap-3 mb-10 text-emerald-500">
          <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 overflow-hidden">
             <img 
-              src="https://i.postimg.cc/HsKz3wQQ/logo-futbol-pro.png" 
+              src="img/logo-futbol-pro.png" 
               alt="FútbolPro Logo" 
               className="w-full h-full object-contain"
               referrerPolicy="no-referrer"

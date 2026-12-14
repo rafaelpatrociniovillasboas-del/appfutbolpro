@@ -11,6 +11,7 @@ import { Mail, Lock, Loader2, ArrowRight, LogIn, Dumbbell } from 'lucide-react';
 import * as motion from 'motion/react-client';
 import { authenticateLocalUser, registerLocalUser } from '../lib/localAuth';
 import { pushUserDataToCloud, pullUserDataFromCloud } from '../lib/cloudSync';
+import { seedDemoData } from '../lib/demoData';
 
 export function Login({ onGuestSignIn }: { onGuestSignIn: (user: any) => void }) {
   const [isLogin, setIsLogin] = useState(true);
@@ -29,6 +30,7 @@ export function Login({ onGuestSignIn }: { onGuestSignIn: (user: any) => void })
     };
     if (typeof window !== 'undefined') {
       localStorage.setItem('drillforge_guest_user', JSON.stringify(guestUser));
+      seedDemoData();
     }
     onGuestSignIn(guestUser);
   };
@@ -251,8 +253,7 @@ export function Login({ onGuestSignIn }: { onGuestSignIn: (user: any) => void })
 
   // Pre-fill fields for easy demo
   const handleTestLogin = () => {
-    setEmail('admin@treinos.com');
-    setPassword('123456');
+    handleGuestLogin();
   };
 
   return (
@@ -268,7 +269,7 @@ export function Login({ onGuestSignIn }: { onGuestSignIn: (user: any) => void })
           <div className="mb-8 text-center text-emerald-500 flex flex-col items-center">
             <div className="w-20 h-20 rounded-2xl overflow-hidden mb-4 shadow-xl shadow-emerald-500/5 flex items-center justify-center">
                <img 
-                 src="https://i.postimg.cc/HsKz3wQQ/logo-futbol-pro.png" 
+                 src="img/logo-futbol-pro.png" 
                  alt="FútbolPro Logo" 
                  className="w-full h-full object-contain"
                  referrerPolicy="no-referrer"

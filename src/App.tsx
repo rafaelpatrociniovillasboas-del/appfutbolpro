@@ -28,6 +28,7 @@ import { InstallAppModule } from './components/InstallAppModule';
 import { ReportsModule } from './components/ReportsModule';
 import { TutorialModule } from './components/TutorialModule';
 import { TacticalBoardModule } from './components/TacticalBoardModule';
+import { SchoolBrandingModule } from './components/SchoolBrandingModule';
 
 // Hook localStorage globally to trace changes and sync
 if (typeof window !== 'undefined' && !(window as any)._localStorageHooked) {
@@ -231,7 +232,7 @@ export default function App() {
             </div>
           );
         }
-        return <DrillLibrary drills={drills} isSyncing={isSyncing} onBack={() => setView('dashboard')} />;
+        return <DrillLibrary onBack={() => setView('dashboard')} />;
       case 'bonus1': return <BonusView id={view} title="100 Sesiones de Entrenamiento Listas" onBack={() => setView('dashboard')} />;
       case 'bonus2': return <BonusView id={view} title="Planificación Anual para Escuelas" onBack={() => setView('dashboard')} />;
       
@@ -254,6 +255,7 @@ export default function App() {
       case 'personal': return <PersonalModule />;
       case 'install': return <InstallAppModule onNavigate={setView} />;
       case 'tutorial': return <TutorialModule onNavigate={setView} />;
+      case 'escolinha': return <SchoolBrandingModule />;
       
       default:
         return <DashboardExecutivo onNavigate={setView} userRole={userRole} />;

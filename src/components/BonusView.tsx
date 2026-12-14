@@ -4,10 +4,10 @@ import { ReactNode, FC, useState, useEffect } from 'react';
 import { getBonusDetail, BonusContentData } from '../bonusData';
 
 const BONUS_IMAGES: Record<string, string> = {
-  bonus1: 'https://i.postimg.cc/wjJTcWvs/Bonus-01-site.png',
-  bonus2: 'https://i.postimg.cc/k5q9Nqzj/planejamento-anual.png',
-  bonus3: 'https://i.postimg.cc/4drX9VGg/bonus-brincadeiras-jogos.png',
-  bonus4: 'https://i.postimg.cc/7L5vnhmk/treino-diade-chuva.png',
+  bonus1: 'img/Bonus-01-site.png',
+  bonus2: 'img/planejamento-anual.png',
+  bonus3: 'img/bonus-brincadeiras-jogos.png',
+  bonus4: 'img/treino-diade-chuva.png',
 };
 
 type BonusProps = {

@@ -56,7 +56,8 @@ export function FinanceModule() {
 
     if (saved) {
       try {
-        setTransactions(JSON.parse(saved));
+        const list = JSON.parse(saved);
+        setTransactions(isRealCustomUser() && Array.isArray(list) ? list.filter((t: any) => !t?.demo) : list);
       } catch (e) {
         console.error('Error loading transactions', e);
       }

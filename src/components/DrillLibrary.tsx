@@ -1,449 +1,466 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Sidebar } from './Sidebar';
-import { DrillCard } from './DrillCard';
-import { DrillModal } from './DrillModal';
-import { AgeCategory, Difficulty, DrillType, Drill } from '../types';
-import { Search, Server, Loader2, ArrowLeft, Star, Video, AlignLeft, ExternalLink, Play, Sparkles, FolderClosed, Compass, Dumbbell, ArrowRight, Flame } from 'lucide-react';
-import * as motion from 'motion/react-client';
-import { AnimatePresence } from 'motion/react';
-import { COMPLEMENTARY_PRODUCTS } from '../data/products';
+import { Search, ArrowLeft, Star, Play, X, Users, BarChart3, Filter } from 'lucide-react';
+import { TRAINING_VIDEOS, AGE_CATEGORIES, LEVELS, FOCUSES, TrainingVideo, Level } from '../data/trainingVideos';
+import { THUMB_ATLAS, ATLAS_COLS, ATLAS_ROWS } from '../data/thumbAtlas';
+
+// Build de vista previa (Artifact): miniaturas agrupadas en atlas y video abierto fuera de la página
+const PREVIEW_BUILD = import.meta.env.VITE_PREVIEW_BUILD === '1';
+function ThumbImage({ id }: { id: string }) {
+  const pos = PREVIEW_BUILD ? THUMB_ATLAS[id] : undefined;
+  if (!pos) {
+    return (
+      <img src={`thumbs/${id}.webp`} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+    );
+  }
+  const [atlas, i] = pos;
+  const col = i % ATLAS_COLS, row = Math.floor(i / ATLAS_COLS);
+  return (
+    <div className="absolute inset-0 flex items-center" aria-hidden="true">
+      <div
+        className="w-full aspect-[9/16] group-hover:scale-105 transition-transform duration-500"
+        style={{
+          backgroundImage: `url(thumbs-atlas/a${atlas}.webp)`,
+          backgroundSize: `${ATLAS_COLS * 100}% ${ATLAS_ROWS * 100}%`,
+          backgroundPosition: `${(col * 100) / (ATLAS_COLS - 1)}% ${(row * 100) / (ATLAS_ROWS - 1)}%`,
+        }}
+      />
+    </div>
+  );
+}
 
 type DrillLibraryProps = {
-  drills: Drill[];
-  isSyncing: boolean;
   onBack: () => void;
 };
 
-export function DrillLibrary({ drills, isSyncing, onBack }: DrillLibraryProps) {
-  const [selectedAges, setSelectedAges] = useState<AgeCategory[]>([]);
-  const [selectedDifficulties, setSelectedDifficulties] = useState<Difficulty[]>([]);
-  const [selectedTypes, setSelectedTypes] = useState<DrillType[]>([]);
+const normalize = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+const previewUrl = (id: string) => `https://drive.google.com/file/d/${id}/preview`;
+
+// Reproductor del propio app.
+// El video viene de Google Drive, pasando por futbolpro.com.br/video/ID (Cloudflare) o /video/ID (netlify.toml):
+// así el navegador no choca con los bloqueos de cookies/terceros de Google.
+// Mientras carga, muestra la miniatura (nunca pantalla negra). Si el navegador bloquea el
+// sonido automático, aparece un botón de play. Como último recurso, usa el reproductor de Drive.
+function InAppVideo({ id, title }: { id: string; title: string; key?: React.Key }) {
+  const videoRef = React.useRef<HTMLVideoElement>(null);
+  // 1º Cloudflare (futbolpro.com.br, sin costo de ancho de banda), 2º Netlify como reserva, 3º Drive directo
+  const sources = useMemo(() => [`https://futbolpro.com.br/video/${id}`, `/video/${id}`, `https://drive.usercontent.google.com/download?id=${id}&export=download`], [id]);
+  const [srcIdx, setSrcIdx] = useState(0);
+  const [phase, setPhase] = useState<'loading' | 'tap' | 'playing' | 'iframe'>('loading');
+  const [buffering, setBuffering] = useState(false);
+
+  const tryPlay = React.useCallback(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    const p = v.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch((err) => {
+        if (err && err.name === 'NotAllowedError') setPhase((ph) => (ph === 'playing' ? ph : 'tap'));
+      });
+    }
+  }, []);
+
+  useEffect(() => {
+    setPhase('loading');
+    const t = setTimeout(() => {
+      // Sin respuesta en 12 s: prueba la siguiente fuente
+      setPhase((ph) => {
+        if (ph !== 'loading') return ph;
+        if (srcIdx < sources.length - 1) { setSrcIdx(srcIdx + 1); return 'loading'; }
+        return 'iframe';
+      });
+    }, 12000);
+    tryPlay();
+    return () => clearTimeout(t);
+  }, [srcIdx, sources.length, tryPlay]);
+
+  const handleError = () => {
+    if (srcIdx < sources.length - 1) setSrcIdx(srcIdx + 1);
+    else setPhase('iframe');
+  };
+
+  if (phase === 'iframe') {
+    return (
+      <>
+        <iframe src={previewUrl(id)} title={title} allow="autoplay; fullscreen" allowFullScreen className="absolute inset-0 w-full h-full" />
+        <div className="absolute top-0 right-0 w-16 h-16" aria-hidden="true" />
+      </>
+    );
+  }
+
+  const showPoster = phase !== 'playing';
+  return (
+    <>
+      <video
+        ref={videoRef}
+        key={sources[srcIdx]}
+        src={sources[srcIdx]}
+        poster={`thumbs/${id}.webp`}
+        title={title}
+        controls={phase === 'playing'}
+        autoPlay
+        playsInline
+        preload="auto"
+        controlsList="nodownload noplaybackrate"
+        disablePictureInPicture
+        onLoadedData={tryPlay}
+        onPlaying={() => { setPhase('playing'); setBuffering(false); }}
+        onWaiting={() => setBuffering(true)}
+        onCanPlay={() => setBuffering(false)}
+        onError={handleError}
+        className="absolute inset-0 w-full h-full object-contain bg-black"
+      />
+      {showPoster && (
+        <img src={`thumbs/${id}.webp`} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover" />
+      )}
+      {phase === 'loading' && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/25">
+          <div className="w-12 h-12 rounded-full border-4 border-white/25 border-t-emerald-400 animate-spin" />
+        </div>
+      )}
+      {phase === 'tap' && (
+        <button
+          type="button"
+          onClick={() => { const v = videoRef.current; if (v) { v.muted = false; v.play().then(() => setPhase('playing')).catch(() => {}); } }}
+          className="absolute inset-0 flex items-center justify-center bg-black/30"
+          aria-label="Ver video"
+        >
+          <span className="w-20 h-20 rounded-full bg-emerald-500 text-black flex items-center justify-center shadow-2xl">
+            <Play className="w-9 h-9 ml-1" />
+          </span>
+        </button>
+      )}
+      {phase === 'playing' && buffering && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-full border-4 border-white/25 border-t-emerald-400 animate-spin" />
+        </div>
+      )}
+    </>
+  );
+}
+
+const formatDuration = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+const ageRange = (v: TrainingVideo) =>
+  v.ageMin === v.ageMax ? AGE_CATEGORIES[v.ageMin] : `${AGE_CATEGORIES[v.ageMin]} a ${AGE_CATEGORIES[v.ageMax]}`;
+
+const LEVEL_STYLE: Record<Level, string> = {
+  Principiante: 'text-emerald-300 border-emerald-500/40 bg-emerald-500/10',
+  Intermedio: 'text-amber-300 border-amber-500/40 bg-amber-500/10',
+  Avanzado: 'text-rose-300 border-rose-500/40 bg-rose-500/10',
+};
+
+function Chip({ active, onClick, children }: { key?: React.Key; active: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`px-4 py-2 rounded-xl border text-sm font-semibold transition-all ${
+        active
+          ? 'bg-emerald-500/15 border-emerald-500/60 text-emerald-300'
+          : 'bg-zinc-900/40 border-zinc-800 text-zinc-300 hover:border-zinc-600 hover:text-white'
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function FilterGroup({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <h4 className="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-zinc-400 mb-3">
+        <span className="text-emerald-400">{icon}</span>
+        {title}
+      </h4>
+      <div className="flex flex-wrap gap-2">{children}</div>
+    </div>
+  );
+}
+
+export function DrillLibrary({ onBack }: DrillLibraryProps) {
+  const [selectedAges, setSelectedAges] = useState<number[]>([]);
+  const [selectedLevels, setSelectedLevels] = useState<Level[]>([]);
+  const [selectedFocuses, setSelectedFocuses] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
-  const [drillSource, setDrillSource] = useState<'descriptive' | 'video'>('descriptive');
-  
-  const [selectedDrill, setSelectedDrill] = useState<Drill | null>(null);
-  const [visibleCount, setVisibleCount] = useState(60);
+  const [openVideo, setOpenVideo] = useState<TrainingVideo | null>(null);
+  const [visibleCount, setVisibleCount] = useState(40);
 
   const [favorites, setFavorites] = useState<string[]>(() => {
     try {
-      const saved = localStorage.getItem('drillforge_favorites');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          return parsed.filter((id): id is string => typeof id === 'string' && id.trim().length > 0);
-        }
-      }
-      return [];
+      const saved = localStorage.getItem('drillforge_video_favorites');
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
     } catch {
       return [];
     }
   });
 
   useEffect(() => {
-    localStorage.setItem('drillforge_favorites', JSON.stringify(favorites));
+    try {
+      localStorage.setItem('drillforge_video_favorites', JSON.stringify(favorites));
+    } catch {}
   }, [favorites]);
 
-  const toggleFavorite = (id: string, e?: React.MouseEvent) => {
-    if (e) {
-      e.stopPropagation();
-    }
-    if (!id || typeof id !== 'string') return;
-    setFavorites(prev => {
-      if (prev.includes(id)) {
-        return prev.filter(item => item !== id);
-      } else {
-        return [...prev, id];
-      }
-    });
+  const toggleFavorite = (id: string) => {
+    setFavorites(prev => (prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]));
+  };
+
+  const toggle = <T,>(setter: React.Dispatch<React.SetStateAction<T[]>>, value: T) => {
+    setter(prev => (prev.includes(value) ? prev.filter(v => v !== value) : [...prev, value]));
   };
 
   // Reset pagination when filters change
   useEffect(() => {
-    setVisibleCount(60);
-  }, [selectedAges, selectedDifficulties, selectedTypes, searchQuery, showFavoritesOnly]);
+    setVisibleCount(40);
+  }, [selectedAges, selectedLevels, selectedFocuses, searchQuery, showFavoritesOnly]);
 
-  const DIFFICULTY_MAP: Record<string, string[]> = {
-    'Principiante': ['Principiante', 'Iniciante'],
-    'Iniciante': ['Principiante', 'Iniciante'],
-    'Intermedio': ['Intermedio', 'Intermediário'],
-    'Intermediário': ['Intermedio', 'Intermediário'],
-    'Avanzado': ['Avanzado', 'Avançado'],
-    'Avançado': ['Avanzado', 'Avançado']
-  };
+  useEffect(() => {
+    if (!openVideo) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpenVideo(null);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [openVideo]);
 
-  const TYPE_MAP: Record<string, string[]> = {
-    'Calentamiento': ['Calentamiento', 'Aquecimento'],
-    'Aquecimento': ['Calentamiento', 'Aquecimento'],
-    'Pase': ['Pase', 'Passe'],
-    'Passe': ['Pase', 'Passe'],
-    'Regate': ['Regate', 'Drible'],
-    'Drible': ['Regate', 'Drible'],
-    'Definición': ['Definición', 'Finalização'],
-    'Finalização': ['Definición', 'Finalização'],
-    'Táctica': ['Táctica', 'Tática'],
-    'Tática': ['Táctica', 'Tática'],
-    'Físico': ['Físico'],
-    'Portero': ['Portero', 'Goleiro'],
-    'Goleiro': ['Portero', 'Goleiro']
-  };
-
-  const filteredDrills = useMemo(() => {
-    return drills.filter(drill => {
-      const matchAge = selectedAges.length === 0 || drill.ageCategory.some(age => selectedAges.includes(age));
-      
-      const matchDiff = selectedDifficulties.length === 0 || selectedDifficulties.some(selDiff => {
-        const equivalents = DIFFICULTY_MAP[selDiff] || [selDiff];
-        return equivalents.includes(drill.difficulty);
-      });
-
-      const matchType = selectedTypes.length === 0 || selectedTypes.some(selType => {
-        const equivalents = TYPE_MAP[selType] || [selType];
-        return equivalents.includes(drill.type);
-      });
-
-      const matchSearch = drill.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                          drill.description.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchFav = !showFavoritesOnly || favorites.includes(drill.id);
-      
-      return matchAge && matchDiff && matchType && matchSearch && matchFav;
+  const filteredVideos = useMemo(() => {
+    const q = normalize(searchQuery.trim());
+    return TRAINING_VIDEOS.filter(v => {
+      const matchAge = selectedAges.length === 0 || selectedAges.some(a => a >= v.ageMin && a <= v.ageMax);
+      const matchLevel = selectedLevels.length === 0 || selectedLevels.includes(v.level);
+      const matchFocus = selectedFocuses.length === 0 || selectedFocuses.includes(v.focus);
+      const matchSearch = !q || normalize(`${v.title} ${v.focus}`).includes(q);
+      const matchFav = !showFavoritesOnly || favorites.includes(v.id);
+      return matchAge && matchLevel && matchFocus && matchSearch && matchFav;
     });
-  }, [drills, selectedAges, selectedDifficulties, selectedTypes, searchQuery, showFavoritesOnly, favorites]);
+  }, [selectedAges, selectedLevels, selectedFocuses, searchQuery, showFavoritesOnly, favorites]);
+
+  const hasFilters = selectedAges.length + selectedLevels.length + selectedFocuses.length > 0 || showFavoritesOnly || !!searchQuery;
+  const clearFilters = () => {
+    setSelectedAges([]);
+    setSelectedLevels([]);
+    setSelectedFocuses([]);
+    setSearchQuery('');
+    setShowFavoritesOnly(false);
+  };
+
+  const filterPanel = (
+    <div className="space-y-7">
+      <div className="p-5 rounded-2xl border border-zinc-800 bg-zinc-900/30 text-sm text-zinc-300 leading-relaxed">
+        Filtra por edad, nivel y fundamento para encontrar el video ideal para tu entrenamiento.
+      </div>
+
+      <button
+        type="button"
+        onClick={() => setShowFavoritesOnly(v => !v)}
+        className={`w-full flex items-center justify-between px-5 py-4 rounded-2xl border text-sm font-semibold transition-all ${
+          showFavoritesOnly
+            ? 'bg-amber-500/10 border-amber-500/40 text-amber-300'
+            : 'bg-zinc-900/30 border-zinc-800 text-zinc-200 hover:border-zinc-600'
+        }`}
+      >
+        <span className="flex items-center gap-3">
+          <Star className={`w-5 h-5 ${showFavoritesOnly ? 'fill-amber-400 text-amber-400' : ''}`} />
+          Mis Favoritos
+        </span>
+        <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300">{favorites.length}</span>
+      </button>
+
+      <FilterGroup icon={<Users className="w-4 h-4" />} title="Categoría (edad)">
+        {AGE_CATEGORIES.map((age, i) => (
+          <Chip key={age} active={selectedAges.includes(i)} onClick={() => toggle(setSelectedAges, i)}>{age}</Chip>
+        ))}
+      </FilterGroup>
+
+      <FilterGroup icon={<BarChart3 className="w-4 h-4" />} title="Dificultad técnica">
+        {LEVELS.map(level => (
+          <Chip key={level} active={selectedLevels.includes(level)} onClick={() => toggle(setSelectedLevels, level)}>{level}</Chip>
+        ))}
+      </FilterGroup>
+
+      <FilterGroup icon={<Filter className="w-4 h-4" />} title="Enfoque del entrenamiento">
+        {FOCUSES.map(focus => (
+          <Chip key={focus} active={selectedFocuses.includes(focus)} onClick={() => toggle(setSelectedFocuses, focus)}>{focus}</Chip>
+        ))}
+      </FilterGroup>
+
+      {hasFilters && (
+        <button
+          type="button"
+          onClick={clearFilters}
+          className="w-full px-4 py-3 rounded-xl border border-zinc-800 text-xs font-bold uppercase tracking-wider text-zinc-400 hover:text-white hover:border-zinc-600 transition-all"
+        >
+          Limpiar filtros
+        </button>
+      )}
+    </div>
+  );
 
   return (
     <div className="flex flex-col lg:flex-row min-h-screen lg:h-screen bg-[#050a07] font-sans text-slate-200 selection:bg-emerald-500/30 lg:overflow-hidden">
-      
-      {/* Sidebar Filters */}
-      {drillSource === 'descriptive' ? (
-        <Sidebar 
-          selectedAges={selectedAges} setSelectedAges={setSelectedAges}
-          selectedDifficulties={selectedDifficulties} setSelectedDifficulties={setSelectedDifficulties}
-          selectedTypes={selectedTypes} setSelectedTypes={setSelectedTypes}
-          showFavoritesOnly={showFavoritesOnly} setShowFavoritesOnly={setShowFavoritesOnly}
-          favoritesCount={favorites.length}
-        />
-      ) : (
-        <div className="w-full lg:w-[340px] flex-shrink-0 bg-[#030604] border-r border-zinc-800/60 lg:h-screen p-8 pb-24 lg:pb-8 overflow-y-auto custom-scrollbar flex flex-col justify-between">
-          <div>
-            <div className="flex items-center gap-3 mb-10 text-emerald-400">
-               <div className="w-16 h-16 rounded-xl flex items-center justify-center shrink-0 overflow-hidden">
-                  <img 
-                    src="https://i.postimg.cc/HsKz3wQQ/logo-futbol-pro.png" 
-                    alt="FútbolPro Logo" 
-                    className="w-full h-full object-contain"
-                    referrerPolicy="no-referrer"
-                  />
-               </div>
-               <h1 className="text-3xl font-display font-bold tracking-tight text-white">Fútbol<span className="text-emerald-500">Pro</span></h1>
-            </div>
 
-            <div className="mb-6 p-5 bg-zinc-900/40 rounded-2xl border border-zinc-800/80 shadow-inner">
-               <h4 className="text-xs font-black uppercase text-emerald-400 tracking-wider mb-2">Biblioteca de Videos</h4>
-               <p className="text-xs text-zinc-400 leading-relaxed font-medium">
-                  Estás visualizando el catálogo con más de <strong>1.000 entrenamientos prácticos y ejercicios dinámicos grabados en video</strong>.
-               </p>
-            </div>
+      {/* Desktop filters */}
+      <aside className="hidden lg:block w-[340px] flex-shrink-0 bg-[#030604] border-r border-zinc-800/60 h-screen p-7 overflow-y-auto custom-scrollbar">
+        {filterPanel}
+      </aside>
 
-            <div className="space-y-4">
-              <div className="p-4 bg-zinc-900/30 border border-zinc-800 rounded-xl space-y-2">
-                <span className="text-[10px] uppercase font-bold text-zinc-500 tracking-wider block">Carpetas Incluidas</span>
-                <ul className="space-y-1.5 text-xs text-zinc-300 font-medium">
-                  <li className="flex items-center gap-2">📂 Calentamiento y Coordinación</li>
-                  <li className="flex items-center gap-2">📂 Ejercicios Técnicos de Pase</li>
-                  <li className="flex items-center gap-2">📂 Conducción, Regate y Agilidad</li>
-                  <li className="flex items-center gap-2">📂 Definición y Tiros a Portería</li>
-                  <li className="flex items-center gap-2">📂 Juegos Colectivos y Tácticos</li>
-                </ul>
-              </div>
-
-              <div className="p-4 bg-emerald-500/5 border border-emerald-500/10 rounded-xl">
-                <p className="text-[11px] text-emerald-400 font-semibold leading-relaxed">
-                  💡 ¡Guarda el enlace de Drive en tus favoritos para un acceso rápido desde tu móvil!
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-8 pt-6 border-t border-zinc-800/60 hidden lg:block">
-            <span className="text-[10px] text-zinc-500 font-mono">Plataforma FútbolPro © 2026</span>
-          </div>
-        </div>
-      )}
-
-      {/* Main Content Areas */}
       <main className="flex-1 flex flex-col lg:h-screen lg:overflow-hidden">
-        
-        {/* Top Header Base */}
-        <header className="flex-shrink-0 border-b border-zinc-800/60 bg-[#070c09] p-6 lg:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6 z-10 relative shadow-sm">
-          <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-xl flex items-center justify-center shrink-0 overflow-hidden shadow-emerald-500/5 shadow-md">
-              <img 
-                src="https://i.postimg.cc/HsKz3wQQ/logo-futbol-pro.png" 
-                alt="FútbolPro Logo" 
-                className="w-full h-full object-contain"
-                referrerPolicy="no-referrer"
-              />
-            </div>
-            <div>
-              <div className="flex items-center gap-3 mb-1">
-                <button onClick={onBack} className="text-zinc-400 hover:text-white transition-colors flex items-center gap-1 text-xs font-semibold uppercase tracking-wider">
-                  <ArrowLeft className="w-3.5 h-3.5" /> Volver al Panel
-                </button>
-              </div>
-              <h2 className="text-2xl font-display font-bold text-white tracking-tight flex items-center gap-3">
-                Biblioteca de Ejercicios
-                {isSyncing && <span className="text-xs bg-emerald-500/10 text-emerald-400 px-2 py-1 rounded border border-emerald-500/20 flex items-center gap-1">Sincronizando...</span>}
-              </h2>
-              <p className="text-xs text-zinc-400 font-medium mt-0.5">
-                {drillSource === 'descriptive' 
-                  ? `Mostrando ${filteredDrills.length} de ${drills.length} ejercicios disponibles`
-                  : 'Más de 1.000 entrenamientos prácticos grabados en video'
-                }
-              </p>
-            </div>
+
+        <header className="flex-shrink-0 border-b border-zinc-800/60 bg-[#070c09] p-5 lg:px-8 lg:py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 z-10 relative">
+          <div>
+            <button onClick={onBack} className="text-zinc-400 hover:text-white transition-colors flex items-center gap-1 text-xs font-semibold uppercase tracking-wider mb-1">
+              <ArrowLeft className="w-3.5 h-3.5" /> Volver al Panel
+            </button>
+            <h2 className="text-2xl font-display font-bold text-white tracking-tight">Biblioteca de Videos</h2>
+            <p className="text-xs text-zinc-400 font-medium mt-0.5">
+              Mostrando {filteredVideos.length} de {TRAINING_VIDEOS.length} videos de entrenamiento
+            </p>
           </div>
-          
-          {drillSource === 'descriptive' && (
-            <div className="relative w-full sm:w-96 animate-fade-in">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-500" />
-              <input 
-                type="text" 
-                placeholder="Buscar por nombre u objetivo..." 
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-11 pr-4 py-3 bg-zinc-900 border border-zinc-800 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 transition-all placeholder:text-zinc-500 text-white shadow-inner font-medium"
-              />
-            </div>
-          )}
+          <div className="relative w-full sm:w-96">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-500" />
+            <input
+              type="text"
+              placeholder="Buscar video por nombre o fundamento..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-11 pr-4 py-3 bg-zinc-900 border border-zinc-800 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500/50 transition-all placeholder:text-zinc-500 text-white font-medium"
+            />
+          </div>
         </header>
 
-        {/* Toggle Option between Descriptive and Video Drills */}
-        <div className="bg-[#060b08] border-b border-zinc-850 p-4 flex flex-col sm:flex-row items-center justify-between gap-4 shrink-0">
-          <div className="flex bg-zinc-950/80 p-1 rounded-2xl border border-zinc-800/80 w-full sm:w-auto">
-            <button
-              type="button"
-              onClick={() => setDrillSource('descriptive')}
-              className={`flex-1 sm:flex-initial flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all duration-300 ${
-                drillSource === 'descriptive'
-                  ? 'bg-emerald-500 text-black shadow-lg shadow-emerald-500/10'
-                  : 'text-zinc-400 hover:text-white hover:bg-zinc-900'
-              }`}
-            >
-              <AlignLeft className="w-4 h-4" />
-              Ejercicios Descriptivos
-            </button>
-            <button
-              type="button"
-              onClick={() => setDrillSource('video')}
-              className={`flex-1 sm:flex-initial flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all duration-300 ${
-                drillSource === 'video'
-                  ? 'bg-emerald-500 text-black shadow-lg shadow-emerald-500/10'
-                  : 'text-zinc-400 hover:text-white hover:bg-zinc-900'
-              }`}
-            >
-              <Video className="w-4 h-4" />
-              Ejercicios en Video (1000+)
-            </button>
-          </div>
+        <div className="flex-1 overflow-y-auto p-4 pb-28 lg:pb-8 lg:p-8 custom-scrollbar">
+          {/* Mobile filters */}
+          <div className="lg:hidden mb-6">{filterPanel}</div>
 
-          <div className="hidden sm:flex items-center gap-2 text-[10px] uppercase tracking-wider font-bold text-zinc-500">
-            <span>{drillSource === 'descriptive' ? 'Filtros avanzados activos en el menú lateral' : 'Accede a la carpeta completa en Google Drive'}</span>
-          </div>
-        </div>
-
-        {/* Drill Content Grid / Video Workspace */}
-        <div className="flex-1 overflow-y-auto p-6 pb-24 lg:pb-8 lg:p-8 custom-scrollbar">
-          {drillSource === 'descriptive' ? (
-            filteredDrills.length > 0 ? (
-              <div className="w-full flex-1">
-                <div 
-                  className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 auto-rows-max"
-                >
-                  {filteredDrills.slice(0, visibleCount).map((drill) => (
-                    <DrillCard 
-                      key={drill.id} 
-                      drill={drill} 
-                      isFavorite={favorites.includes(drill.id)}
-                      onToggleFavorite={() => toggleFavorite(drill.id)}
-                      onClick={() => setSelectedDrill(drill)} 
-                    />
-                  ))}
-                </div>
-                {filteredDrills.length > visibleCount && (
-                   <div className="mt-12 mb-8 flex justify-center">
-                      <button 
-                        onClick={() => setVisibleCount(prev => prev + 60)}
-                        className="px-8 py-3.5 bg-zinc-900/80 border border-zinc-800 text-emerald-400 font-bold rounded-xl hover:bg-zinc-800 hover:border-emerald-500/40 focus:ring-4 focus:ring-emerald-500/20 transition-all shadow-lg flex items-center justify-center font-display tracking-wide"
-                      >
-                        Cargar Más Ejercicios ({filteredDrills.length - visibleCount} ocultos)
-                      </button>
-                   </div>
-                )}
-              </div>
-            ) : (
-              <div 
-                 className="flex flex-col items-center justify-center h-full text-center max-w-md mx-auto py-12"
-              >
-                 <div className="w-20 h-20 bg-zinc-900/50 text-emerald-500/50 flex items-center justify-center rounded-full mb-6 border border-zinc-800/80">
-                    {showFavoritesOnly ? <Star className="w-8 h-8 fill-amber-500 text-amber-500 " /> : <Search className="w-8 h-8" />}
-                 </div>
-                 <h3 className="text-2xl font-display font-bold text-white mb-2">{showFavoritesOnly ? (favorites.length === 0 ? "Sin ejercicios favoritos" : "Ningún favorito coincide") : "Ningún ejercicio encontrado"}</h3>
-                 <p className="text-zinc-400 leading-relaxed">{showFavoritesOnly ? (
-                   favorites.length === 0 ? (
-                     <>
-                       <span className="block mb-6">Aún no has guardado ningún ejercicio. ¡Haz clic en el icono de estrella en los ejercicios para guardarlos en tus favoritos!</span>
-                       <button
-                         onClick={() => setShowFavoritesOnly(false)}
-                         className="px-5 py-2.5 bg-zinc-900 border border-zinc-800 text-emerald-400 font-bold rounded-xl hover:bg-zinc-800 hover:border-emerald-500/35 transition-all text-sm cursor-pointer inline-flex items-center gap-2"
-                       >
-                         Ver todos los ejercicios
-                       </button>
-                     </>
-                   ) : (
-                     <>
-                       <span className="block mb-6">Tienes {favorites.length} ejercicio(s) guardado(s) en favoritos, pero ninguno coincide con los filtros seleccionados.</span>
-                       <button
-                         onClick={() => {
-                           setSelectedAges([]);
-                           setSelectedDifficulties([]);
-                           setSelectedTypes([]);
-                           setSearchQuery('');
-                         }}
-                         className="px-5 py-2.5 bg-amber-500/10 text-amber-400 font-bold rounded-xl border border-amber-500/30 hover:bg-amber-500/20 transition-all text-sm cursor-pointer inline-flex items-center gap-2"
-                       >
-                         Limpiar Filtros
-                       </button>
-                     </>
-                   )
-                 ) : (
-                   "Prueba a eliminar algunos filtros o buscar con otros términos para encontrar la sesión ideal."
-                 )}</p>
-              </div>
-            )
-          ) : (
-            <div className="max-w-4xl mx-auto py-4 space-y-8">
-              {/* Hero drive banner */}
-              <div className="relative bg-gradient-to-br from-emerald-950/40 via-zinc-900/60 to-zinc-950 border border-emerald-500/20 rounded-3xl p-6 md:p-8 overflow-hidden shadow-2xl">
-                <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20"></div>
-                <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-                  <div className="space-y-3 max-w-xl">
-                    <div className="inline-flex items-center gap-2 px-3 py-1 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-full text-[10px] font-black uppercase tracking-wider">
-                      <Sparkles className="w-3.5 h-3.5" />
-                      Acceso Exclusivo Vitalicio
-                    </div>
-                    <h3 className="text-2xl md:text-3xl font-display font-extrabold text-white tracking-tight leading-tight">
-                      Super Biblioteca con +1.000 Videos de Entrenamiento
-                    </h3>
-                    <p className="text-xs md:text-sm text-zinc-400 leading-relaxed font-medium">
-                      Demostraciones completas y prácticas en video organizadas en carpetas para facilitar la planificación de tus sesiones. ¡Apto para todas las edades!
-                    </p>
-                  </div>
-                  
-                  <a 
-                    href="https://drive.google.com/drive/folders/18ELoHhNAsPUwroe2Vo2rRde0nrC4FfTx?usp=drive_link"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full md:w-auto shrink-0 inline-flex items-center justify-center gap-2 px-6 py-4 bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold rounded-2xl transition-all shadow-lg hover:shadow-emerald-500/20 transform hover:-translate-y-0.5 text-xs uppercase tracking-wider font-display text-center"
-                  >
-                    Abrir Carpeta de Drive
-                    <ExternalLink className="w-4 h-4" />
-                  </a>
-                </div>
-              </div>
-
-              {/* Grid of Video Folders / Categories */}
-              <div className="space-y-4">
-                <h4 className="text-xs font-black uppercase tracking-widest text-zinc-500 font-sans">
-                  Carpetas y Categorías Disponibles en Drive
-                </h4>
-                
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {[
-                    {
-                      title: "Calentamiento y Psicomotricidad",
-                      desc: "Más de 150 dinámicas de activación, coordinación motora, circuitos con balón y juegos deportivos de iniciación.",
-                      badge: "150+ Videos"
-                    },
-                    {
-                      title: "Entrenamientos Técnicos de Pase y Control",
-                      desc: "Paredes, pases cortos en parejas, controles orientados, pases largos y situaciones de juego enfocadas en precisión técnica.",
-                      badge: "200+ Videos"
-                    },
-                    {
-                      title: "Regate, Conducción y 1 contra 1",
-                      desc: "Trabajos de zig-zag, regate bajo presión, fintas, giros, cambios de ritmo y duelos individuales de 1v1.",
-                      badge: "250+ Videos"
-                    },
-                    {
-                      title: "Tiros a Portería, Remates de Cabeza y Definición",
-                      desc: "Ejercicios de remate al primer toque, centros, remates de cabeza, tiros de media distancia y transiciones rápidas.",
-                      badge: "180+ Videos"
-                    },
-                    {
-                      title: "Táctica, Posicionamiento y Juegos Reducidos",
-                      desc: "Situaciones de 2v2, 3v3, comodines de apoyo, transiciones defensa-ataque, posesión de balón y compactación.",
-                      badge: "120+ Videos"
-                    },
-                    {
-                      title: "Juegos Infantiles y Recreativos",
-                      desc: "Ideales para captar la atención de niños más pequeños (Sub-7 a Sub-11), uniendo diversión y aprendizaje del fútbol.",
-                      badge: "100+ Videos"
-                    }
-                  ].map((folder, index) => (
-                    <a
-                      key={index}
-                      href="https://drive.google.com/drive/folders/18ELoHhNAsPUwroe2Vo2rRde0nrC4FfTx?usp=drive_link"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group block bg-zinc-900/45 hover:bg-zinc-900 border border-zinc-800/80 hover:border-emerald-500/30 rounded-2xl p-5 transition-all duration-300 relative hover:shadow-lg"
+          {filteredVideos.length > 0 ? (
+            <>
+              <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3 lg:gap-4">
+                {filteredVideos.slice(0, visibleCount).map(v => {
+                  const fav = favorites.includes(v.id);
+                  return (
+                    <div
+                      key={v.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setOpenVideo(v)}
+                      onKeyDown={(e) => e.key === 'Enter' && setOpenVideo(v)}
+                      className="group bg-zinc-900/50 border border-zinc-800/80 hover:border-emerald-500/40 rounded-2xl overflow-hidden transition-all cursor-pointer flex flex-col"
                     >
-                      <div className="flex justify-between items-start gap-4 mb-3">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 bg-zinc-950 rounded-xl border border-zinc-800 flex items-center justify-center text-zinc-400 group-hover:text-emerald-400 group-hover:border-emerald-500/20 transition-all">
-                            <FolderClosed className="w-5 h-5" />
+                      <div className="relative aspect-[3/4] bg-zinc-950 overflow-hidden">
+                        <ThumbImage id={v.id} />
+                        <span className="absolute top-2.5 left-2.5 px-2 py-1 rounded-md bg-emerald-500 text-black text-[10px] font-black uppercase tracking-wider">
+                          {v.focus}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={fav ? 'Quitar de favoritos' : 'Guardar en favoritos'}
+                          onClick={(e) => { e.stopPropagation(); toggleFavorite(v.id); }}
+                          className="absolute top-2 right-2 w-9 h-9 rounded-lg bg-white/90 flex items-center justify-center shadow"
+                        >
+                          <Star className={`w-4 h-4 ${fav ? 'fill-amber-400 text-amber-500' : 'text-zinc-700'}`} />
+                        </button>
+                        <div className="absolute inset-0 flex items-center justify-center">
+                          <div className="w-12 h-12 rounded-full bg-black/55 backdrop-blur-sm flex items-center justify-center group-hover:bg-emerald-500 group-hover:text-black transition-colors">
+                            <Play className="w-5 h-5 fill-current ml-0.5" />
                           </div>
-                          <h5 className="font-bold text-white text-sm group-hover:text-emerald-300 transition-colors">{folder.title}</h5>
                         </div>
-                        <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-zinc-950 border border-zinc-850 text-zinc-400 shrink-0 font-mono">
-                          {folder.badge}
+                        <span className="absolute bottom-2.5 right-2.5 px-1.5 py-0.5 rounded-md bg-black/75 text-white text-[11px] font-bold font-mono">
+                          {formatDuration(v.dur)}
                         </span>
                       </div>
-                      
-                      <p className="text-xs text-zinc-400 leading-relaxed mb-4">
-                        {folder.desc}
-                      </p>
-                      
-                      <div className="flex items-center gap-1.5 text-[10px] font-black uppercase text-emerald-400 tracking-wider group-hover:gap-2.5 transition-all">
-                        <span>Acceder en Google Drive</span>
-                        <ArrowRight className="w-3.5 h-3.5 animate-pulse" />
+                      <div className="p-3 lg:p-3.5 flex flex-col gap-2 flex-1">
+                        <p className="text-sm font-bold text-white leading-snug line-clamp-2">{v.title}</p>
+                        <div className="flex flex-wrap gap-1.5 mt-auto">
+                          <span className={`px-2 py-0.5 rounded-md border text-[10px] font-black uppercase tracking-wide ${LEVEL_STYLE[v.level]}`}>{v.level}</span>
+                          <span className="px-2 py-0.5 rounded-md border border-zinc-700 bg-zinc-800/60 text-[10px] font-semibold text-zinc-300">{ageRange(v)}</span>
+                        </div>
                       </div>
-                    </a>
-                  ))}
-                </div>
+                    </div>
+                  );
+                })}
               </div>
-
-              {/* Instructions footer card */}
-              <div className="bg-zinc-900/20 border border-zinc-800/80 rounded-2xl p-5 space-y-3">
-                <div className="flex items-center gap-2 text-white">
-                  <Play className="w-5 h-5 text-emerald-400" />
-                  <h5 className="font-bold text-xs uppercase tracking-widest">Consejos de Uso Rápido</h5>
+              {filteredVideos.length > visibleCount && (
+                <div className="mt-10 mb-6 flex justify-center">
+                  <button
+                    onClick={() => setVisibleCount(prev => prev + 40)}
+                    className="px-8 py-3.5 bg-zinc-900/80 border border-zinc-800 text-emerald-400 font-bold rounded-xl hover:bg-zinc-800 hover:border-emerald-500/40 transition-all"
+                  >
+                    Cargar más videos ({filteredVideos.length - visibleCount} restantes)
+                  </button>
                 </div>
-                <p className="text-xs text-zinc-400 leading-relaxed font-medium">
-                  ¡Utiliza los videos directamente en el campo o cancha! Puedes abrir las carpetas en el móvil, mostrar las jugadas a tus alumnos antes de iniciar los ejercicios o compartir el video de referencia en el grupo de WhatsApp con los padres y jugadores.
-                </p>
+              )}
+            </>
+          ) : (
+            <div className="flex flex-col items-center justify-center text-center max-w-md mx-auto py-16">
+              <div className="w-20 h-20 bg-zinc-900/50 text-emerald-500/50 flex items-center justify-center rounded-full mb-6 border border-zinc-800/80">
+                {showFavoritesOnly ? <Star className="w-8 h-8 fill-amber-500 text-amber-500" /> : <Search className="w-8 h-8" />}
               </div>
+              <h3 className="text-2xl font-display font-bold text-white mb-2">
+                {showFavoritesOnly && favorites.length === 0 ? 'Ningún video favorito' : 'Ningún video encontrado'}
+              </h3>
+              <p className="text-zinc-400 leading-relaxed mb-6">
+                {showFavoritesOnly && favorites.length === 0
+                  ? 'Toca la estrella de un video para guardarlo en tus favoritos.'
+                  : 'Prueba otros filtros u otra búsqueda.'}
+              </p>
+              <button
+                onClick={clearFilters}
+                className="px-5 py-2.5 bg-zinc-900 border border-zinc-800 text-emerald-400 font-bold rounded-xl hover:bg-zinc-800 transition-all text-sm"
+              >
+                Ver todos los videos
+              </button>
             </div>
           )}
         </div>
       </main>
 
-      {/* Modal Overlay */}
-      <DrillModal 
-        drill={selectedDrill} 
-        isFavorite={selectedDrill ? favorites.includes(selectedDrill.id) : false}
-        onToggleFavorite={() => selectedDrill && toggleFavorite(selectedDrill.id)}
-        onClose={() => setSelectedDrill(null)} 
-      />
+      {/* Video player */}
+      {openVideo && (
+        <div className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3" onClick={() => setOpenVideo(null)}>
+          <div className="w-full max-w-md bg-[#070c09] border border-zinc-800 rounded-2xl overflow-hidden shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-start justify-between gap-3 px-4 py-3">
+              <div className="min-w-0">
+                <p className="text-base font-bold text-white leading-snug">{openVideo.title}</p>
+                <p className="text-xs text-zinc-400 mt-0.5">
+                  {openVideo.focus} · {openVideo.level} · {ageRange(openVideo)} · {formatDuration(openVideo.dur)}
+                </p>
+              </div>
+              <button type="button" aria-label="Cerrar" onClick={() => setOpenVideo(null)} className="w-9 h-9 shrink-0 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-300 hover:text-white">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="px-4">
+              <div className="relative bg-black rounded-xl overflow-hidden mx-auto aspect-[9/16] max-h-[62vh]">
+{PREVIEW_BUILD ? (
+                  <a
+                    href={`https://drive.google.com/file/d/${openVideo.id}/view`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group absolute inset-0 flex flex-col items-center justify-center gap-3 text-white"
+                  >
+                    <ThumbImage id={openVideo.id} />
+                    <span className="relative z-10 w-16 h-16 rounded-full bg-emerald-500 text-black flex items-center justify-center shadow-2xl">
+                      <Play className="w-7 h-7 ml-1" />
+                    </span>
+                    <span className="relative z-10 text-xs font-bold bg-black/70 px-3 py-1.5 rounded-lg">Ver video (se abre en otra pestaña)</span>
+                  </a>
+                ) : (
+                  <InAppVideo key={openVideo.id} id={openVideo.id} title={openVideo.title} />
+                )}
+              </div>
+            </div>
+            <div className="p-4">
+              <button
+                type="button"
+                onClick={() => toggleFavorite(openVideo.id)}
+                className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-sm font-extrabold"
+              >
+                <Star className={`w-4 h-4 ${favorites.includes(openVideo.id) ? 'fill-black' : ''}`} />
+                {favorites.includes(openVideo.id) ? 'En favoritos' : 'Guardar en favoritos'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

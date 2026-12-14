@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import * as motion from 'motion/react-client';
-import { Users, TrendingUp, DollarSign, AlertCircle, Calendar, ArrowRight, Activity, Bell, ChevronRight, Dumbbell, CreditCard, FileBarChart, Clock, X, Flame, ShoppingBag, BookOpen } from 'lucide-react';
+import { Users, TrendingUp, DollarSign, AlertCircle, Calendar, ArrowRight, Activity, Bell, ChevronRight, Dumbbell, CreditCard, FileBarChart, Clock, X, Flame, ShoppingBag, BookOpen, Shield as ShieldIcon } from 'lucide-react';
+import { FinanceOverviewCard } from './FinanceOverviewCard';
 import { ModuleId } from './PlatformLayout';
 import { getAthletes, isRealCustomUser } from '../lib/athleteStore';
 import { auth } from '../firebase';
@@ -71,7 +72,8 @@ export function DashboardExecutivo({ onNavigate, userRole = 'admin' }: Dashboard
     const savedFin = localStorage.getItem(finKey);
     if (savedFin) {
       try {
-        setTransactions(JSON.parse(savedFin));
+        const list = JSON.parse(savedFin);
+        setTransactions(isReal && Array.isArray(list) ? list.filter((t: any) => !t?.demo) : list);
       } catch (e) {
         // ignore
       }
@@ -95,7 +97,8 @@ export function DashboardExecutivo({ onNavigate, userRole = 'admin' }: Dashboard
     const savedCal = localStorage.getItem(calKey);
     if (savedCal) {
       try {
-         setCalendarEvents(JSON.parse(savedCal));
+         const evs = JSON.parse(savedCal);
+         setCalendarEvents(isReal && Array.isArray(evs) ? evs.filter((e: any) => !e?.demo) : evs);
       } catch (e) {
          // ignore
       }
@@ -407,7 +410,9 @@ export function DashboardExecutivo({ onNavigate, userRole = 'admin' }: Dashboard
       <header className="flex justify-between items-center mb-8 gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-display font-black text-white tracking-tight">¡Hola, Entrenador! 👋</h1>
-          <p className="text-sm font-medium text-zinc-500 mt-1">Bienvenido a tu panel de control</p>
+          <p className="text-sm font-medium text-zinc-500 mt-1">
+            {settings.schoolName ? <><span className="text-emerald-400 font-bold">{settings.schoolName}</span> · panel de control</> : 'Bienvenido a tu panel de control'}
+          </p>
         </div>
         <button 
           onClick={() => onNavigate('ai')}
@@ -417,6 +422,22 @@ export function DashboardExecutivo({ onNavigate, userRole = 'admin' }: Dashboard
           <span className="text-[11px] sm:text-xs tracking-tight uppercase">IA Copilot</span>
         </button>
       </header>
+
+      {!settings.schoolName && !settings.schoolLogo && (
+        <button
+          onClick={() => onNavigate('escolinha')}
+          className="w-full mb-8 flex items-center gap-4 text-left bg-zinc-900/60 hover:bg-zinc-900 border border-dashed border-emerald-500/40 rounded-2xl p-4 transition-colors"
+        >
+          <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0">
+            <ShieldIcon className="w-6 h-6 text-emerald-400" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-black text-white">Pon el logo y el nombre de tu escuelita</div>
+            <div className="text-xs text-zinc-400 mt-0.5">Aparecen arriba en el app y en los PDF que les entregas a los papás.</div>
+          </div>
+          <ChevronRight className="w-5 h-5 text-emerald-400 shrink-0" />
+        </button>
+      )}
 
       {/* Visión general section */}
       <div className="mb-8">
@@ -548,29 +569,14 @@ export function DashboardExecutivo({ onNavigate, userRole = 'admin' }: Dashboard
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.4 }}
-            className="grid grid-cols-1 md:grid-cols-2 gap-4"
           >
-            <div 
-              onClick={() => onNavigate('library')}
-              className="bg-emerald-950/20 border border-emerald-500/20 rounded-2xl p-6 cursor-pointer hover:bg-emerald-900/20 hover:border-emerald-500/40 transition-all group"
-            >
-              <div className="w-10 h-10 bg-emerald-500/20 rounded-xl flex items-center justify-center mb-4">
-                <span className="text-emerald-400 font-bold">1k+</span>
-              </div>
-              <h3 className="text-white font-bold text-lg group-hover:text-emerald-400 transition-colors">Biblioteca de Entrenamientos</h3>
-              <p className="text-sm text-zinc-400 mt-1">Accede a todas las sesiones y filtros inteligentes.</p>
-            </div>
-
-             <div 
-              onClick={() => onNavigate('crm')}
-              className="bg-blue-950/20 border border-blue-500/20 rounded-2xl p-6 cursor-pointer hover:bg-blue-900/20 hover:border-blue-500/40 transition-all group"
-            >
-              <div className="w-10 h-10 bg-blue-500/20 rounded-xl flex items-center justify-center mb-4">
-                <Users className="w-5 h-5 text-blue-400" />
-              </div>
-              <h3 className="text-white font-bold text-lg group-hover:text-blue-400 transition-colors">Gestionar Jugadores</h3>
-              <p className="text-sm text-zinc-400 mt-1">Control y análisis técnico completo de la plantilla.</p>
-            </div>
+            <FinanceOverviewCard
+              athletes={athletes}
+              transactions={transactions}
+              currency={settings.currencyCode}
+              parseAmount={parseAmount}
+              onNavigate={onNavigate}
+            />
           </motion.div>
 
         </div>

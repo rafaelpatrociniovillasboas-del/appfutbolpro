@@ -495,6 +495,11 @@ export function getAthletes(): Athlete[] {
     allFoundAthletes = mergeAthleteCollections(allFoundAthletes, recovered);
   }
 
+  // Los datos del ambiente de prueba nunca entran en una cuenta real
+  if (isRealCustomUser()) {
+    allFoundAthletes = allFoundAthletes.filter((a: any) => !a.demo);
+  }
+
   // 3. If still empty, evaluate defaults for guest or return empty for real user
   if (allFoundAthletes.length === 0) {
     if (isRealCustomUser()) {

@@ -1,3 +1,5 @@
+import { getSettings } from '../lib/settingsStore';
+import { isRealCustomUser } from '../lib/athleteStore';
 import React, { useState, useEffect } from 'react';
 import { 
   UserPlus, 
@@ -55,7 +57,8 @@ export function LeadsModule() {
     const saved = localStorage.getItem('drillforge_leads_v1');
     if (saved) {
       try {
-        setLeads(JSON.parse(saved));
+        const list = JSON.parse(saved);
+        setLeads(isRealCustomUser() && Array.isArray(list) ? list.filter((l: any) => !l?.demo) : list);
       } catch (e) {
         setLeads(DEFAULT_LEADS);
       }
@@ -162,7 +165,7 @@ export function LeadsModule() {
 
   const sendWhatsappStart = (lead: Lead) => {
     const cleanPhone = lead.phone.replace(/\D/g, '');
-    const msg = `¡Hola ${lead.name}! Te escribo de la escuela de fútbol FútbolPro. Me gustaría dar seguimiento a tu consulta por cupos y entrenamientos. ¿Cómo te podemos ayudar hoy?`;
+    const msg = `¡Hola ${lead.name}! Te escribo de ${(getSettings().schoolName || '').trim() ? `la escuelita ${getSettings().schoolName!.trim()}` : 'la escuelita de fútbol'}. Me gustaría dar seguimiento a tu consulta por cupos y entrenamientos. ¿Cómo te podemos ayudar hoy?`;
     window.open(`https://api.whatsapp.com/send?phone=${cleanPhone}&text=${encodeURIComponent(msg)}`, '_blank');
   };
 

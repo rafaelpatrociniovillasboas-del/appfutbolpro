@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { 
   BookOpen, 
   Dumbbell, 
@@ -17,12 +17,36 @@ import {
 import * as motion from 'motion/react-client';
 import { ModuleId } from './PlatformLayout';
 
+// Video tutorial: oculto hasta tener la versión en español.
+// Cuando exista, poner aquí la URL del .mp4 y del póster (ej.: https://futbolpro.com.br/videos/tutorial-app-es.mp4).
+const TUTORIAL_VIDEO_URL = '';
+const TUTORIAL_POSTER_URL = '';
+const CHAPTERS: [string, string][] = [
+  ['0:14', 'Logo y nombre de la escuelita'],
+  ['0:32', 'Panel'],
+  ['0:47', 'Biblioteca de entrenamientos'],
+  ['1:04', 'Creador de entrenamientos'],
+  ['1:23', 'Planificador'],
+  ['1:35', 'Jugadores y asistencia'],
+  ['1:51', 'Finanzas'],
+  ['2:01', 'Cobro por WhatsApp'],
+  ['2:16', 'IA Copilot'],
+  ['2:29', 'Ofertas e instalar el app'],
+];
+
 interface TutorialModuleProps {
   onNavigate?: (module: ModuleId | string) => void;
 }
 
 export function TutorialModule({ onNavigate }: TutorialModuleProps) {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const seek = (t: string) => {
+    const [m, sec] = t.split(':').map(Number);
+    const v = videoRef.current; if (!v) return;
+    v.currentTime = m * 60 + sec; v.play().catch(() => {});
+    v.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
 
   const steps = [
     {
@@ -34,7 +58,7 @@ export function TutorialModule({ onNavigate }: TutorialModuleProps) {
       targetModule: 'library',
       buttonText: 'Ir a Entrenamientos',
       items: [
-        'Explora cientos de ejercicios clasificados por categoría (Técnica, Táctica, Físico) y edad.',
+        'Explora casi 700 entrenamientos en video filtrados por edad, nivel y fundamento.',
         'Mira el diagrama de la cancha con la ubicación exacta de conos, balones y jugadores.',
         'Presiona "Imprimir / PDF" para llevar la sesión lista a la cancha de fútbol.'
       ]
@@ -117,6 +141,34 @@ export function TutorialModule({ onNavigate }: TutorialModuleProps) {
           Todo lo que necesitas saber para planificar tus sesiones, gestionar a tus alumnos y organizar tus cobros de forma fácil y rápida.
         </p>
       </div>
+
+      {/* Video tutorial completo (aparece solo cuando hay URL en español) */}
+      {TUTORIAL_VIDEO_URL && (
+        <div className="mb-10">
+          <div className="flex items-center gap-2 mb-3">
+            <PlayCircle className="w-5 h-5 text-emerald-400" />
+            <h2 className="text-sm font-bold uppercase tracking-widest text-zinc-300">Video tutorial completo · 3 min</h2>
+          </div>
+          <div className="relative w-full aspect-video rounded-2xl overflow-hidden border border-zinc-800 bg-black shadow-2xl shadow-emerald-500/5">
+            <video
+              ref={videoRef}
+              src={TUTORIAL_VIDEO_URL}
+              poster={TUTORIAL_POSTER_URL || undefined}
+              controls
+              playsInline
+              preload="metadata"
+              className="absolute inset-0 w-full h-full object-contain bg-black"
+            />
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {CHAPTERS.map(([t, label]) => (
+              <button key={label} onClick={() => seek(t)} className="text-[11px] font-semibold text-zinc-400 hover:text-white bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-emerald-500/40 rounded-full px-2.5 py-1 transition-colors">
+                <span className="text-emerald-400 font-mono mr-1">{t}</span>{label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* 4 Core Steps - Clean, visual cards */}
       <div className="space-y-4 mb-12">

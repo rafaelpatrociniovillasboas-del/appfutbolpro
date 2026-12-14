@@ -1,3 +1,4 @@
+import { isRealCustomUser } from '../lib/athleteStore';
 import React, { useState, useEffect } from 'react';
 import { Send, Users, MessageSquare, Phone, Mail, CheckCircle2, Trash2, Clock, Check, ExternalLink, X, HelpCircle, Copy, Zap } from 'lucide-react';
 import { useToast } from './Toast';
@@ -32,7 +33,8 @@ export function CommunicationModule() {
     const saved = localStorage.getItem('drillforge_comms_history');
     if (saved) {
       try {
-        return JSON.parse(saved);
+        const list = JSON.parse(saved);
+        return isRealCustomUser() && Array.isArray(list) ? list.filter((c: any) => !c?.demo) : list;
       } catch (e) {
         // use default
       }
